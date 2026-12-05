@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raise Rails</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an operations console for a regulated raise, read by founders, compliance officers and engineers
+   IDEA a Swiss railway timetable: phases are departures, gates are signals that clear or hold
+   PICTURE the timetable of seven phases on a week axis; on tool pages the live result (gate, public page, label, kappa table)
+   COLOUR white ground, black ink, signal red for open gates and anything failing, one grey
+   TYPE Archivo at 112% width, weight 800 for display; Archivo for text
+   LAYOUT strict left edge, huge numerals hanging in a wide left column, thick top rules; stacks below 600px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f2f2f2);--red:light-dark(#e4002b,#ff3654);--grey:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#d8d8d8,#303030);--zone:light-dark(#f2f2f2,#191919)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Archivo','Helvetica Neue',Helvetica,Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.band{padding-block:clamp(22px,3.2vw,44px)}
+.band.zone{background:var(--zone)}
+h1,h2,h3{font-stretch:112%;letter-spacing:-.02em;margin:0;line-height:1.05}
+h1{font-size:clamp(32px,4.4vw,52px);font-weight:800;text-wrap:balance;max-width:24ch}
+h2{font-size:22px;font-weight:800}
+h3{font-size:17px;font-weight:700}
+h3.sub{font-size:16px;margin:22px 0 10px}
+p{margin:8px 0}
+.lede{font-size:18px;max-width:68ch;margin:14px 0 0}
+.meta{color:var(--grey);font-size:14px;margin:10px 0 0}
+.note{color:var(--grey);font-size:14px;margin:8px 0}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;overflow-wrap:anywhere}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+i{font-style:normal}
+.mast{border-top:10px solid var(--ink)}
+.mast .wrap:first-child{display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap;padding-top:14px}
+.brand{font-weight:800;font-size:26px;line-height:1;font-stretch:112%;letter-spacing:-.02em;text-decoration:none}
+.ver{color:var(--grey);font-size:14px}
+#tally{margin-left:auto;font-size:14px;font-weight:700;white-space:nowrap}
+nav{display:flex;gap:0 20px;overflow-x:auto;border-bottom:2px solid var(--ink);margin-top:10px;scrollbar-width:thin}
+nav a{flex:none;white-space:nowrap;text-decoration:none;font-weight:600;font-size:15px;padding:12px 0 9px;border-bottom:4px solid transparent}
+nav a.on{border-bottom-color:var(--red)}
+nav .gap{flex:1 0 8px}
+.sq{display:inline-block;width:10px;height:10px;margin-right:7px;vertical-align:0}
+.s-cleared.sq{background:var(--ink)}.s-open.sq{background:var(--red)}.s-locked.sq{border:2px solid var(--grey)}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tt{height:430px;margin-top:28px;border-top:4px solid var(--ink)}
+#tt text{font-family:inherit;fill:var(--ink)}
+#tt .tk{font-size:13px;fill:var(--grey)}
+#tt .gl,#tt .rl{stroke:var(--line);stroke-width:1}
+#tt .nm{font-weight:800;font-stretch:112%}
+#tt .nm.s-open{fill:var(--red)}#tt .nm.s-locked{fill:var(--grey)}
+#tt .pn{font-size:15px;font-weight:700}#tt .pw{font-size:13px;fill:var(--grey)}
+#tt .bar.s-cleared{fill:var(--ink)}#tt .bar.s-open{fill:var(--red)}#tt .bar.s-locked{fill:url(#hatch);stroke:var(--grey);stroke-width:1}
+#tt .ht{stroke:var(--grey);stroke-width:2}
+#tt .bt{font-size:13px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:14px 0 0}
+.key span{display:flex;align-items:center;gap:8px}
+.sw{display:inline-block;width:28px;height:12px}
+.sw.cleared{background:var(--ink)}.sw.open{background:var(--red)}.sw.locked{border:1px solid var(--grey);background:repeating-linear-gradient(45deg,var(--grey) 0 2px,transparent 2px 6px)}
+.key .note{margin:0 0 0 auto}
+.prow{display:grid;grid-template-columns:110px minmax(0,1.3fr) minmax(0,1fr);gap:8px 28px;padding:22px 0;border-top:1px solid var(--line);text-decoration:none}
+.prow:first-child{border-top:4px solid var(--ink)}
+.prow .num{font-weight:800;font-size:96px;line-height:.8;font-stretch:112%;letter-spacing:-.04em}
+.prow.s-open .num{color:var(--red)}.prow.s-locked .num{color:var(--grey)}
+.prow h3{font-size:24px}.prow p{margin:6px 0 0;max-width:60ch}
+.prow:hover h3{text-decoration:underline;text-decoration-thickness:2px}
+.crit{list-style:none;margin:0;padding:0}
+.crit li{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:14.5px}
+.crit .tally{color:var(--grey);font-size:13px;padding-left:24px}
+.mk{flex:none;display:inline-block;width:14px;height:14px;margin-top:3px;border:2px solid var(--ink);vertical-align:-1px}
+.mk.met{background:var(--ink)}.mk.unmet{border-color:var(--red)}
+.walk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
+.walk p{max-width:60ch}
+.ph{display:grid;grid-template-columns:minmax(120px,240px) minmax(0,1fr);gap:0 40px}
+.ph-num{font-weight:800;font-size:clamp(120px,17vw,240px);line-height:.78;font-stretch:112%;letter-spacing:-.05em}
+.ph-num.s-open{color:var(--red)}.ph-num.s-locked{color:var(--grey)}
+.gate{margin-top:28px;border-top:6px solid var(--ink);padding-top:14px}
+.gate.s-open{border-top-color:var(--red)}
+.gate-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.gate-h span{font-weight:700;font-size:15px}
+.crit.big li{padding:12px 0;border-bottom:1px solid var(--line);font-size:16px}
+.crit.big b{display:block}
+.crit.big span{display:block;color:var(--grey);font-size:14.5px;margin-top:2px;overflow-wrap:anywhere}
+.crit.big .unmet span{color:var(--red)}
+.gate-done{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.gate-done p{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:12px}
+.fl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--grey);font-weight:600}
+.fl>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl.grow{flex:1 1 280px}.fl.span2{grid-column:span 2}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:6px 0}
+.fields.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+input,select,textarea{font-family:inherit;font-size:16px;height:44px;padding:0 10px;border:1px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);width:100%}
+input.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);padding:0;margin:0}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset:disabled input,fieldset:disabled select{border-color:var(--line);color:var(--grey)}
+.frozen{border-left:6px solid var(--ink);padding:6px 12px;background:var(--zone);color:var(--ink)}
+.btn{font-family:inherit;font-weight:700;font-size:15px;height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;white-space:nowrap;border-radius:0;display:inline-flex;align-items:center;text-decoration:none}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{height:40px;padding:0 14px;font-size:14px}
+.btn:hover{box-shadow:inset 0 -4px 0 var(--red)}.btn.red:hover{box-shadow:inset 0 -4px 0 #000}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:default;box-shadow:none}
+.lnk{background:none;border:0;padding:6px 0;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px}
+.lnk:hover{color:var(--red)}
+.x{background:none;border:0;font-size:24px;line-height:1;width:40px;height:40px;cursor:pointer;color:var(--grey)}.x:hover{color:var(--red)}
+.sec{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:12px 40px;border-top:4px solid var(--ink);padding:18px 0 36px}
+.sec-h p{color:var(--grey);font-size:14.5px;margin:8px 0 0}
+.sec.full{grid-template-columns:1fr}.sec.full .sec-h{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline}.sec.full .sec-h p{margin:0}
+.sec.tight{grid-template-columns:1fr;border-top-width:2px;padding-bottom:22px;margin-top:24px}
+.scroll{overflow-x:auto}
+.tbl{margin:0 0 12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-size:13px;font-weight:700;color:var(--grey);text-align:left;padding:8px 8px 6px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;width:1%}
+td.st{white-space:nowrap}
+td input:not([type=checkbox]),td select{min-width:104px}
+td.n input{text-align:right;min-width:84px}
+td.wide{min-width:220px}td.c{text-align:center}
+td.del{width:1%;white-space:nowrap;text-align:right}
+tr.bad td{border-bottom:0}
+tr.errrow td{color:var(--red);font-size:13.5px;padding-top:0}
+tr.sum td{border-top:2px solid var(--ink);font-weight:700}
+.empty,.na{color:var(--grey)}
+.tall,.grid{max-height:560px;overflow:auto}
+.grid td:first-child input{min-width:170px}.grid td.n input{min-width:70px;width:70px}
+.cells{white-space:nowrap}
+.seg{display:inline-flex;gap:3px;margin-right:10px}
+.cell{width:22px;height:22px;border:2px solid var(--ink);background:transparent;padding:0;cursor:pointer}
+.cell.on{background:var(--ink)}.cell:hover{border-color:var(--red)}
+.targets{display:grid;gap:10px;max-width:680px}
+.tg{display:grid;grid-template-columns:9em minmax(0,1fr) 6.5em;gap:12px;align-items:center;font-size:14.5px}
+.track{position:relative;height:14px;background:var(--zone);border:1px solid var(--line)}
+.track.sm{height:10px}
+.track .range{position:absolute;top:-5px;bottom:-5px;border:solid var(--ink);border-width:0 2px}
+.track .val{position:absolute;left:0;top:0;bottom:0;background:var(--ink);transition:width .3s}
+.track .val.short{background:var(--red)}
+.track .bar70{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--ink)}
+.tv{font-variant-numeric:tabular-nums;white-space:nowrap}.tv small{color:var(--grey);font-size:13px}
+.kill{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:end;border:2px solid var(--ink);padding:18px}
+.kill .big,.res .big,.rres .big{display:block;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1}
+.kill .big{font-size:clamp(36px,5vw,56px)}
+.k-pivot .big,.k-undersampled .big{color:var(--red)}
+.kill dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+dl{margin:0}dt{font-size:13px;color:var(--grey);font-weight:600}dd{margin:2px 0 0}
+.kill dd{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px 20px;margin:12px 0}
+.facts dd{font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.facts.col{grid-template-columns:1fr;gap:8px;margin-top:20px}.facts.col dd{font-size:15px;font-weight:600}
+.msg{margin-top:12px;border-left:6px solid var(--ink);padding:8px 12px;background:var(--zone)}
+.msg.no{border-left-color:var(--red)}
+.msg b{font-size:13px}.msg ul{margin:4px 0 0;padding-left:18px}.msg.no li{color:var(--red)}
+.err{color:var(--red);font-size:14px;margin:8px 0}.errt{color:var(--red);font-size:13px}
+.okline{margin:8px 0}
+.plist{margin:8px 0;padding-left:20px;color:var(--red)}
+.rec{border:1px solid var(--line);padding:16px;display:grid;gap:8px}
+.rec.empty{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--zone);border-color:transparent}
+.rec.empty p{margin:0}.rec .lnk{justify-self:start}
+.owners{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px}
+.owners h3{border-top:2px solid var(--ink);padding-top:8px;font-size:16px}
+.owners ol{margin:8px 0 0;padding-left:20px;font-size:14.5px}.owners li{margin:5px 0}
+.cols{columns:2;column-gap:36px;padding-left:20px;margin:0}.cols li{margin:0 0 6px;break-inside:avoid}
+.steps{columns:2;column-gap:36px;padding-left:24px;margin:0}.steps label{display:flex;gap:10px;align-items:center;min-height:38px;break-inside:avoid}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.calc .res{margin:16px 0;border:2px solid var(--ink);padding:16px}.res.no{border-color:var(--red)}
+.res .big{font-size:36px}.res.no .big{color:var(--red)}.res .track{margin:14px 0 4px}
+.meter{display:grid;gap:12px;margin-bottom:18px}
+.mrow{display:grid;grid-template-columns:17em minmax(0,1fr) 3.5em;gap:14px;align-items:center;font-size:14.5px}
+.mrow b{text-align:right;font-variant-numeric:tabular-nums}
+.pub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px 48px;margin-top:22px;border-top:6px solid var(--ink);padding-top:18px}
+.pk{margin:0;font-size:14px;font-weight:700}
+.amt{font-weight:800;font-size:clamp(72px,11vw,150px);line-height:.9;font-stretch:112%;letter-spacing:-.04em;margin:12px 0 8px;font-variant-numeric:tabular-nums}
+.amt.sm{font-size:48px;margin:4px 0 6px}
+.pu{margin:0;color:var(--grey);font-size:17px}
+.state{font-size:22px;font-weight:800;font-stretch:112%;margin:2px 0 34px}
+.state.s-failed,.state.s-cancelled{color:var(--red)}
+.vessel{position:relative;height:56px;border:2px solid var(--ink)}
+.vessel .fill{position:absolute;left:0;top:0;bottom:0;background:var(--ink);transition:width .4s}
+.vessel .tgt{position:absolute;top:-10px;bottom:-10px;width:3px;margin-left:-1px;background:var(--red)}
+.vessel .tgt span{position:absolute;bottom:100%;left:0;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;color:var(--red);padding-bottom:2px}
+.vscale{display:flex;justify-content:space-between;font-size:13px;color:var(--grey);margin-top:6px;gap:8px}
+.tline{position:relative;height:46px;margin-top:44px;border-top:2px solid var(--ink)}
+.pfacts{color:var(--grey);font-size:14px;margin:4px 0 34px}
+.tline .win{position:absolute;top:-7px;height:12px;background:var(--zone);border:1px solid var(--grey)}
+.tline .tick{position:absolute;top:-11px;width:2px;height:20px;background:var(--ink)}
+.tline .tick span{position:absolute;top:24px;white-space:nowrap;font-size:13px}
+.tline .dl span{right:4px}.tline .fa span{left:4px}
+.tline .now{position:absolute;top:-16px;width:4px;height:28px;margin-left:-2px;background:var(--red)}
+.tline .now span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;color:var(--red)}
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.role{border-top:4px solid var(--ink);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.role>.btn{align-self:flex-start}.role .fields{grid-template-columns:1fr 1fr;margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-size:13px;font-weight:700;padding:1px 6px;border:2px solid var(--ink);white-space:nowrap}
+.t-claimed{background:var(--ink);color:var(--bg)}.t-refunded{border-color:var(--grey);color:var(--grey)}
+.acts{white-space:nowrap}.acts .lnk{margin-left:14px}
+.inv li{font-size:14.5px}
+.log{list-style:none;padding:0;margin:14px 0 0;max-height:440px;overflow:auto;border-top:2px solid var(--ink)}
+.log li{display:grid;grid-template-columns:4.5em minmax(0,1.1fr) minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.log li.no>span:last-child{color:var(--red)}
+.lt{color:var(--grey);font-variant-numeric:tabular-nums;white-space:nowrap}
+details.setup{margin-top:8px;border-top:4px solid var(--ink);padding-top:14px}
+summary{font-weight:800;font-size:22px;font-stretch:112%;letter-spacing:-.02em;cursor:pointer;min-height:40px}
+.exts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:14px}
+.exts span{font-weight:600;color:var(--grey);font-size:13px;width:100%}
+.exts label{display:flex;gap:8px;align-items:center;min-height:36px;color:var(--ink)}
+.lab{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px;align-items:start}
+.lab-r{position:sticky;top:16px}
+.frozenbox{display:grid;gap:4px;justify-items:start}
+.label{border:3px solid var(--ink)}
+.label header{background:var(--ink);color:var(--bg);padding:14px 20px 16px}
+.label header p{margin:0;font-size:14px;font-weight:600}
+.label header h2{font-size:32px;margin-top:6px}
+.label ol{list-style:none;margin:0;padding:0}
+.label li{padding:13px 20px;border-top:1px solid var(--line)}
+.label li:first-child{border-top:0}
+.label li p{margin:0;overflow-wrap:anywhere}
+.label li.core{font-weight:700;font-size:17px;display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px}
+.label li.core::before{content:'';width:12px;height:12px;background:var(--red);margin-top:6px}
+.label li:not(.core){font-size:15px}
+.label footer{border-top:3px solid var(--ink);padding:12px 20px 16px;font-size:13.5px}
+.label.empty{padding:20px}
+.draft{color:var(--red);font-weight:600}
+.hash{display:grid;gap:2px;margin:10px 0}.hash span{color:var(--grey);font-size:13px}.hash code{font-size:13px}
+.jv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:36px;margin-top:26px;border-top:6px solid var(--ink);padding-top:16px}
+.jv h2{margin-bottom:10px}
+.kb{display:grid;grid-template-columns:minmax(80px,1fr) 3.2em;min-width:130px;gap:8px;align-items:center}
+.kb b{font-variant-numeric:tabular-nums;text-align:right}
+.auto{display:block}.hand{display:block;color:var(--red)}.why{display:block;font-size:13px;color:var(--grey)}
+.router{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.rres{border:2px solid var(--ink);padding:16px}.rres.no{border-color:var(--red)}
+.rres .big{font-size:28px}.rres.no .big{color:var(--red)}
+.scale{position:relative;height:18px;border:1px solid var(--ink);margin-top:20px}
+.scale .zone{position:absolute;top:0;bottom:0;background:var(--ink)}
+.scale .p{position:absolute;top:-8px;bottom:-8px;width:4px;margin-left:-2px;background:var(--red)}
+.foot{border-top:10px solid var(--ink);color:var(--grey);font-size:14px}.foot p{max-width:80ch;margin:0}
+@media(max-width:900px){.sec{grid-template-columns:1fr}.roles{grid-template-columns:1fr}.lab{grid-template-columns:1fr}.lab-r{position:static}.jv{grid-template-columns:1fr}.fields.four{grid-template-columns:repeat(2,minmax(0,1fr))}.prow{grid-template-columns:90px minmax(0,1fr)}.prow .crit{grid-column:2}.ph{grid-template-columns:150px minmax(0,1fr);gap:0 24px}.ph-num{font-size:150px}}
+@media(max-width:600px){
+.prow{grid-template-columns:60px minmax(0,1fr)}.prow .num{font-size:64px}.prow .crit{grid-column:1/-1}.prow h3{font-size:20px}
+.ph{grid-template-columns:1fr}.ph-num{font-size:112px;margin-bottom:8px}
+.fields,.fields.four,.role .fields{grid-template-columns:1fr}.fl.span2{grid-column:auto}
+.pub,.two,.kill,.router,.walk{grid-template-columns:1fr}.cols,.steps{columns:1}
+.tg{grid-template-columns:7.5em minmax(0,1fr) 5.5em}.mrow{grid-template-columns:minmax(0,1fr) 3em}.mrow span{grid-column:1/-1}
+table{font-size:14px}th,td{padding:6px 4px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}
+.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0;min-width:0}
+.stack td::before{content:attr(data-l);font-size:13px;color:var(--grey);font-weight:600;flex:none;max-width:40%}
+.stack td>input:not([type=checkbox]),.stack td>select{min-width:0;max-width:62%}
+.stack td.wide{min-width:0}.stack td,.stack td.n,.stack td.del{width:auto}.stack td.del{justify-content:flex-end}.stack td.del::before{content:none}
+.stack tr.bad{border-bottom:0}.stack tr.errrow td::before{content:none}
+.tline{height:66px}.tline .fa span{left:auto;right:-2px;top:44px}
+.log li{grid-template-columns:4em minmax(0,1fr)}.log li>span:last-child{grid-column:2}
+.key .note{margin:0}.acts .lnk{margin:0 14px 0 0}.acts{white-space:normal}
+}
+
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap"><a class="brand" href="#pipeline">Raise Rails</a><span class="ver">raise-rails 0.0.8 · compliant-raise pipeline · Jev pinned to jev-1.13.0</span><span id="tally"></span></div>
+  <div class="wrap"><nav id="nav" aria-label="Sections"></nav></div>
+</header>
+<main id="app"><div class="wrap band"><p>Loading the pipeline…</p></div></main>
+<footer class="band foot"><div class="wrap"><p>Every gate, the escrow state machine, Jev's acceptance rules and the label hashes run here as a direct port of the raise-rails Python, checked against it on 13,316 simulated escrow calls, 4,428 Jev verdicts and the canonical label hashes. Sample data: a fictional company, no real money. Nothing here touches devnet or mainnet; edits stay in this browser.</p></div></footer>
+<script>
+// core: Result, checks, text keys, base58, SHA-256, JCS, dates. Port of result.py, validation.py, devnet.py.
+const RR = (globalThis.RR = globalThis.RR || {});
+RR.Ok = value => ({ ok: true, value });
+RR.Err = reasons => ({ ok: false, reasons });
+RR.build = (problems, make) => (problems.length ? RR.Err(problems) : RR.Ok(make()));
+RR.then = (r, step) => (r.ok ? step(r.value) : r);
+RR.C = (holds, problem) => [!!holds, problem];
+RR.failed = (...checks) => checks.filter(c => !c[0]).map(c => c[1]);
+RR.isBlank = t => !String(t ?? '').trim();
+RR.nameKey = t => String(t ?? '').split(/\s+/).filter(Boolean).join(' ').toLowerCase();
+RR.countDistinct = texts => new Set([...texts].map(RR.nameKey)).size;
+RR.isSha256 = t => /^[0-9a-f]{64}$/.test(String(t ?? ''));
+RR.pyRepr = s => { s = String(s); return s.includes("'") && !s.includes('"') ? `"${s}"` : `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`; };
+RR.pct0 = x => { const v = x * 100, f = Math.floor(v); const r = v - f === 0.5 ? (f % 2 ? f + 1 : f) : Math.round(v); return r + '%'; };
+// Python's fixed-point format: ties go to the even digit
+RR.fixed = (x, d) => { const v = x * 10 ** d; if (Number.isInteger(v * 2) && !Number.isInteger(v)) { const f = Math.floor(v); return ((f % 2 ? f + 1 : f) / 10 ** d).toFixed(d); } return x.toFixed(d); };
+RR.sum = xs => xs.reduce((a, b) => a + b, 0);
+
+// sign-off: phase.py HumanSignOff
+RR.signOffProblems = (signer, tz) => RR.failed(RR.C(!RR.isBlank(signer), 'a sign-off needs a named signer'), RR.C(tz != null && tz !== '', 'sign-off time must carry a time zone'));
+
+// base58 (Solana signatures decode to 64 bytes, addresses to 32)
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+RR.b58decode = s => {
+  let n = 0n; for (const ch of s) { const i = B58.indexOf(ch); if (i < 0) return null; n = n * 58n + BigInt(i); }
+  const out = []; while (n > 0n) { out.unshift(Number(n & 255n)); n >>= 8n; }
+  for (const ch of s) { if (ch === '1') out.unshift(0); else break; }
+  return out;
+};
+RR.b58encode = bytes => {
+  let n = 0n; for (const b of bytes) n = (n << 8n) + BigInt(b);
+  let s = ''; while (n > 0n) { s = B58[Number(n % 58n)] + s; n /= 58n; }
+  for (const b of bytes) { if (b === 0) s = '1' + s; else break; }
+  return s;
+};
+RR.signatureProblems = t => { const d = RR.b58decode(String(t)); return RR.failed(RR.C(d && d.length === 64, `not a base58 Solana signature: ${RR.pyRepr(t)}`)); };
+RR.addressProblems = t => { const d = RR.b58decode(String(t)); return RR.failed(RR.C(d && d.length === 32, `not a base58 Solana address: ${RR.pyRepr(t)}`)); };
+RR.seeded = seed => { let s = (seed >>> 0) % 2147483647 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+RR.randomBytes = (n, rnd) => Array.from({ length: n }, () => Math.floor(rnd() * 256));
+
+// SHA-256 (sync, so hashes render in the same pass as the page)
+const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+RR.sha256 = text => {
+  const msg = new TextEncoder().encode(text), l = msg.length, nb = ((l + 9 + 63) >> 6) << 6, b = new Uint8Array(nb);
+  b.set(msg); b[l] = 0x80; const bits = l * 8; for (let i = 0; i < 8; i++) b[nb - 1 - i] = Math.floor(bits / 2 ** (8 * i)) & 255;
+  const H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]), W = new Uint32Array(64);
+  const r = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < nb; o += 64) {
+    for (let i = 0; i < 16; i++) W[i] = (b[o + 4 * i] << 24) | (b[o + 4 * i + 1] << 16) | (b[o + 4 * i + 2] << 8) | b[o + 4 * i + 3];
+    for (let i = 16; i < 64; i++) { const s0 = r(W[i - 15], 7) ^ r(W[i - 15], 18) ^ (W[i - 15] >>> 3), s1 = r(W[i - 2], 17) ^ r(W[i - 2], 19) ^ (W[i - 2] >>> 10); W[i] = W[i - 16] + s0 + W[i - 7] + s1; }
+    let [a, bb, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) >>> 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = bb; bb = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] += a; H[1] += bb; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+  }
+  return [...H].map(x => x.toString(16).padStart(8, '0')).join('');
+};
+// RFC 8785 for the documents this code hashes (strings, integers, arrays, objects)
+RR.jcs = v => Array.isArray(v) ? '[' + v.map(RR.jcs).join(',') + ']'
+  : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + RR.jcs(v[k])).join(',') + '}'
+  : JSON.stringify(v);
+RR.sha256OfCanonical = doc => RR.sha256(RR.jcs(doc));
+
+// dates are ISO strings (YYYY-MM-DD); relativedelta(months=12) clamps the day
+RR.minusMonths = (iso, m) => {
+  const [y, mo, d] = iso.split('-').map(Number), t = (y * 12 + (mo - 1)) - m, Y = Math.floor(t / 12), M = t % 12 + 1;
+  const last = new Date(Date.UTC(Y, M, 0)).getUTCDate();
+  return `${String(Y).padStart(4, '0')}-${String(M).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+};
+RR.addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+RR.isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s ?? '')) && !isNaN(new Date(s + 'T00:00:00Z'));
+// tz-aware datetimes: {at:'YYYY-MM-DDTHH:MM', tz:'+00:00'|null}; ms since epoch, or null when naive
+RR.tzOffsets = { 'UTC': '+00:00', 'Europe/London (GMT)': '+00:00', 'CET': '+01:00', 'US Eastern': '-05:00' };
+RR.ms = (at, tz) => (tz ? Date.parse(at + ':00' + (tz === 'Z' ? 'Z' : tz)) : null);
+
+// escrow: port of pipeline/escrow.py. State is plain JSON; every transition returns Ok(new state) or Err(reasons).
+{
+const { C, failed, isBlank, build, Ok, then } = RR;
+const E = (RR.E = {});
+E.INSTRUCTIONS = ['init_raise', 'commit', 'withdraw', 'flag_material_change', 'finalize', 'claim_shares', 'claim_proceeds', 'refund', 'cancel'];
+E.WINDOW_RULES = { EVERYONE: 'every investor may withdraw during the closing window', COVERED_ONLY: 'during the closing window, only commitments covered by a material change may withdraw' };
+E.EXTENSIONS = ['NonTransferable', 'PermanentDelegate', 'MetadataPointer', 'TokenMetadata'];
+const REFUNDABLE = ['failed', 'cancelled'];
+const adjusted = (bal, holder, delta) => ({ ...bal, [holder]: (bal[holder] || 0) + delta });
+const settled = (cs, seq, s) => ({ ...cs, [seq]: { ...cs[seq], settlement: s } });
+const isPending = (st, seq) => { const c = st.commitments[seq]; return !!c && c.settlement === 'pending'; };
+const vals = o => Object.values(o);
+E.adjusted = adjusted; E.isPending = isPending;
+
+E.configProblems = c => {
+  const names = [c.operator, c.issuer, c.registrar, c.program_address, c.stablecoin, c.credential];
+  return failed(C(!names.some(isBlank), 'every party and the credential must be named'), C(c.share_price > 0, 'the share price must be positive'),
+    C(0 < c.target && c.target <= c.hard_cap, 'the target must be positive and at most the hard cap'),
+    C(c.share_price <= c.per_investor_cap && c.per_investor_cap <= c.hard_cap, 'the per-investor cap must buy at least one share and stay within the hard cap'),
+    C(c.closing_window > 0, 'the closing window must be longer than zero'));
+};
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x)) && new Set(a).size === a.length;
+E.initProblems = (signer, c, mint, now) => failed(C(signer === c.operator, 'only the operator can set up the raise'), C(now < c.deadline, 'the deadline must be in the future'),
+  C(sameSet(mint.extensions, E.EXTENSIONS), 'the share mint must carry exactly NonTransferable, PermanentDelegate and metadata'), C(mint.supply === 0, 'the share mint must start at supply 0'),
+  C(mint.mint_authority === c.program_address, "the raise's program address must hold mint authority"), C(mint.permanent_delegate === c.registrar, "the permanent delegate must be the registrar's multisig"));
+E.initRaise = ({ signer, config, mint, wallets, now }) => build([...E.configProblems(config), ...E.initProblems(signer, config, mint, now), ...failed(C(vals(wallets).every(b => b >= 0), 'balances cannot be negative'))],
+  () => ({ config, status: 'open', mint: { ...mint }, vault: 0, finalize_after: config.deadline + config.closing_window, seq: 0, last_flag_seq: 0, commitments: {}, investor_totals: {}, wallets: { ...wallets }, shares: {} }));
+
+E.attestationHolds = (a, credential, investor, now) => a.credential === credential && a.subject === investor && now < a.expires_at;
+E.commitProblems = (st, investor, amount, att, now) => { const c = st.config; return failed(
+  C(st.status === 'open' && now < c.deadline, 'the raise is not taking commitments'), C(E.attestationHolds(att, c.credential, investor, now), 'no valid eligibility attestation'),
+  C(amount > 0 && amount % c.share_price === 0, 'the amount must buy a whole number of shares'), C((st.investor_totals[investor] || 0) + amount <= c.per_investor_cap, 'over the per-investor cap'),
+  C(st.vault + amount <= c.hard_cap, 'over the hard cap'), C((st.wallets[investor] || 0) >= amount, 'not enough stablecoins')); };
+E.commit = (st, { investor, amount, attestation, now }) => build(E.commitProblems(st, investor, amount, attestation, now), () => ({ ...st, vault: st.vault + amount, seq: st.seq + 1,
+  wallets: adjusted(st.wallets, investor, -amount), commitments: { ...st.commitments, [st.seq + 1]: { investor, amount, settlement: 'pending' } }, investor_totals: adjusted(st.investor_totals, investor, amount) }));
+
+E.isCovered = (st, seq) => seq < st.last_flag_seq;
+const everyone = st => st.config.closing_window_withdrawals === 'EVERYONE';
+E.withdrawProblems = (st, signer, seq, now) => { const c = st.commitments[seq]; return failed(C(c != null, 'no such commitment'), C(c == null || signer === c.investor, 'only the investor can withdraw their commitment'),
+  C(st.status === 'open', 'the raise has been cancelled'), C(now < st.finalize_after, 'withdrawals ended when the closing window closed'),
+  C(now < st.config.deadline || everyone(st) || E.isCovered(st, seq), 'this commitment has no withdrawal right after the deadline')); };
+const closed = (st, seq) => { const c = st.commitments[seq], cs = { ...st.commitments }; delete cs[seq];
+  return { ...st, vault: st.vault - c.amount, wallets: adjusted(st.wallets, c.investor, c.amount), commitments: cs, investor_totals: adjusted(st.investor_totals, c.investor, -c.amount) }; };
+E.withdraw = (st, { signer, seq, now }) => build(E.withdrawProblems(st, signer, seq, now), () => closed(st, seq));
+
+E.flagMaterialChange = (st, { signer, now }) => build(failed(C(signer === st.config.operator, 'only the operator can flag a material change'), C(st.status === 'open', 'the raise has been cancelled'),
+  C(now < st.finalize_after, "the closing window has closed; the operator's lever now is cancel")), () => ({ ...st, seq: st.seq + 1, last_flag_seq: st.seq + 1, finalize_after: Math.max(st.finalize_after, now + st.config.closing_window) }));
+E.finalize = (st, { now }) => build(failed(C(st.status === 'open', 'the raise is already settled'), C(now >= st.finalize_after, `finalize opens at ${st.finalize_after}`)),
+  () => ({ ...st, status: st.vault >= st.config.target ? 'succeeded' : 'failed' }));
+
+E.totalAllocation = st => Math.floor(RR.sum(vals(st.commitments).map(c => c.amount)) / st.config.share_price);
+E.claimedAllocation = st => Math.floor(RR.sum(vals(st.commitments).filter(c => c.settlement === 'claimed').map(c => c.amount)) / st.config.share_price);
+const claimProblems = (st, seq) => failed(C(st.status === 'succeeded', 'shares can only be claimed after a successful finalize'), C(isPending(st, seq), 'no unsettled commitment'),
+  C(st.mint.mint_authority === st.config.program_address, 'the program no longer holds mint authority'));
+const minted = (st, seq) => { const c = st.commitments[seq], alloc = Math.floor(c.amount / st.config.share_price);
+  return { ...st, shares: adjusted(st.shares, c.investor, alloc), commitments: settled(st.commitments, seq, 'claimed'), mint: { ...st.mint, supply: st.mint.supply + alloc } }; };
+const afterMint = st => (st.mint.supply === E.totalAllocation(st) ? { ...st, mint: { ...st.mint, mint_authority: null } } : st);
+E.claimShares = (st, { seq }) => build(claimProblems(st, seq), () => afterMint(minted(st, seq)));
+E.claimProceeds = st => build(failed(C(st.status === 'succeeded', 'proceeds can only be claimed after a successful finalize'), C(st.vault > 0, 'proceeds already paid')),
+  () => ({ ...st, vault: 0, wallets: adjusted(st.wallets, st.config.issuer, st.vault) }));
+E.refund = (st, { seq }) => build(failed(C(REFUNDABLE.includes(st.status), 'refunds need a failed finalize or a cancellation'), C(isPending(st, seq), 'no unsettled commitment')),
+  () => { const c = st.commitments[seq]; return { ...st, vault: st.vault - c.amount, wallets: adjusted(st.wallets, c.investor, c.amount), commitments: settled(st.commitments, seq, 'refunded') }; });
+E.cancel = (st, { signer }) => build(failed(C(signer === st.config.operator, 'only the operator can cancel'), C(st.status === 'open', 'only a raise that has not been finalized can be cancelled')),
+  () => ({ ...st, status: 'cancelled' }));
+E.crankTargets = st => Array.from({ length: st.seq }, (_, i) => i + 1).filter(n => isPending(st, n));
+E.settle = (st, seq) => (st.status === 'succeeded' ? E.claimShares(st, { seq }) : E.refund(st, { seq }));
+E.runCrank = st => E.crankTargets(st).reduce((r, seq) => then(r, s => E.settle(s, seq)), Ok(st));
+
+// calls: {kind:'commit'|'withdraw'|'flag'|'finalize'|'claim_shares'|'claim_proceeds'|'refund'|'cancel'|'crank', ...args}
+E.applyCall = (st, call) => {
+  switch (call.kind) {
+    case 'commit': return E.commit(st, call);
+    case 'withdraw': return E.withdraw(st, call);
+    case 'flag': return E.flagMaterialChange(st, call);
+    case 'finalize': return E.finalize(st, call);
+    case 'claim_shares': return E.claimShares(st, call);
+    case 'claim_proceeds': return E.claimProceeds(st);
+    case 'refund': return E.refund(st, call);
+    case 'cancel': return E.cancel(st, call);
+    case 'crank': return E.runCrank(st);
+  }
+  return RR.Err([`unknown call ${call.kind}`]);
+};
+// the on-chain record has no crank call: a crank is a run of claim_shares / refund transactions
+E.expandCrank = (st, call) => call.kind !== 'crank' ? [call] : E.crankTargets(st).map(seq => ({ kind: st.status === 'succeeded' ? 'claim_shares' : 'refund', seq }));
+E.funding = calls => calls.filter(c => c.kind === 'commit').reduce((t, c) => adjusted(t, c.investor, c.amount), {});
+E.replay = (init, calls) => calls.reduce((r, call) => then(r, s => E.applyCall(s, call)), E.initRaise({ ...init, wallets: E.funding(calls) }));
+
+E.perInvestor = cs => cs.reduce((t, c) => adjusted(t, c.investor, c.amount), {});
+E.amountRaised = cs => RR.sum(cs.filter(c => c.settlement !== 'refunded').map(c => c.amount));
+E.fullyClaimed = st => st.status === 'succeeded' && vals(st.commitments).every(c => c.settlement === 'claimed');
+const nz = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
+E.nonzero = nz;
+E.eq = (a, b) => JSON.stringify(sortDeep(a)) === JSON.stringify(sortDeep(b));
+const sortDeep = v => Array.isArray(v) ? v.map(sortDeep) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sortDeep(v[k])])) : v;
+E.INVARIANTS = ['the vault does not match the commitments', "an investor's running total does not match their commitments", 'over the per-investor cap', 'commitments exceed the hard cap',
+  'a commitment holds a fractional share', 'sequence numbers are inconsistent', 'share supply differs from share balances', 'share supply differs from claimed allocations',
+  'mint authority must be revoked exactly when every claim is done', 'finalize could open before a full closing window', 'a balance went negative'];
+E.invariantChecks = st => {
+  const c = st.config, cs = vals(st.commitments), amounts = cs.map(x => x.amount), total = RR.sum(amounts);
+  const vaultOk = st.status === 'succeeded' ? (st.vault === 0 || st.vault === total) : st.vault === RR.sum(cs.filter(x => x.settlement === 'pending').map(x => x.amount));
+  const seqOk = Object.keys(st.commitments).map(Number).every(n => 1 <= n && n <= st.seq) && 0 <= st.last_flag_seq && st.last_flag_seq <= st.seq && !(st.last_flag_seq in st.commitments);
+  return [vaultOk, E.eq(nz(st.investor_totals), nz(E.perInvestor(cs))), vals(st.investor_totals).every(t => t <= c.per_investor_cap), total <= c.hard_cap,
+    amounts.every(a => a > 0 && a % c.share_price === 0), seqOk, st.mint.supply === RR.sum(vals(st.shares)), st.mint.supply === E.claimedAllocation(st),
+    st.mint.mint_authority === (E.fullyClaimed(st) ? null : c.program_address), st.finalize_after >= c.deadline + c.closing_window, st.vault >= 0 && vals(st.wallets).every(b => b >= 0)]
+    .map((holds, i) => [holds, E.INVARIANTS[i]]);
+};
+E.invariantProblems = st => failed(...E.invariantChecks(st));
+}
+
+// jev: port of pipeline/jev.py. Labels are true/false for yes/no tasks, option values for choice tasks.
+{
+const { C, failed, isBlank, build, Ok, Err } = RR;
+const J = (RR.J = {});
+J.VERSION = 'jev-1.13.0'; J.GOLD_SET_SIZE = 200; J.KAPPA_BAR = 0.8; J.ACCEPT_FROM = 0.9; J.RAISED_ACCEPT_FROM = 0.95; J.MIN_PRECISION = 0.9;
+J.THRESHOLDS = [J.ACCEPT_FROM, J.RAISED_ACCEPT_FROM];
+J.AUTOMATION = { WHEN_VALIDATED: 'auto-accept questions that pass the gold set', NEVER: 'people read every item; Jev only sets the reading order' };
+J.RUNGS = [[1, 'Compliments'], [2, 'Stated interest'], [3, 'Compliance follow-up'], [4, 'Shared internal data'], [5, 'Signed LOI'], [6, 'Pilot agreement']];
+J.SEVERITIES = ['critical', 'high', 'medium', 'low', 'informational'];
+const yn = (name, automation) => ({ name, kind: 'yes/no', options: [true, false], automation });
+J.TASKS = [
+  { name: 'evidence-ladder', kind: 'choice', options: J.RUNGS.map(r => r[0]), automation: 'WHEN_VALIDATED', phase: 1, use: 'Score each contact on the evidence ladder' },
+  { ...yn('risk-statement-specific', 'WHEN_VALIDATED'), phase: 3, use: "Rate issuers' risk statements as specific or boilerplate" },
+  { ...yn('comprehension:refund', 'WHEN_VALIDATED'), phase: 3, use: 'Score free-text comprehension answers against the rubric' },
+  { name: 'finding-severity', kind: 'choice', options: J.SEVERITIES, automation: 'WHEN_VALIDATED', phase: 5, use: 'Triage each audit finding with a severity score' },
+  { ...yn('finding-likely-false-positive', 'WHEN_VALIDATED'), phase: 5, use: "Yes/no on whether a finding is likely a false positive" },
+  { ...yn('message-complaint', 'NEVER'), phase: 6, use: 'Sort incoming investor messages: complaint' },
+  { ...yn('message-vulnerability-signs', 'NEVER'), phase: 6, use: 'Sort incoming investor messages: signs of vulnerability' },
+  { ...yn('message-security-report', 'WHEN_VALIDATED'), phase: 6, use: 'Sort incoming investor messages: security report' },
+];
+J.task = name => J.TASKS.find(t => t.name === name);
+J.labelName = (task, l) => task.kind === 'yes/no' ? (l ? 'yes' : 'no') : task.name === 'evidence-ladder' ? `${l} ${J.RUNGS[l - 1][1]}` : String(l);
+const isclose1 = s => Math.abs(s - 1) <= Math.max(1e-9 * Math.max(Math.abs(s), 1), 0.001);
+J.outputProblems = (item, task, probs, model) => failed(C(!isBlank(item), 'a Jev output needs an item'), C(model === J.VERSION, `model ${RR.pyRepr(model)} is not the pinned ${J.VERSION}`),
+  C(probs.length === task.options.length && task.options.every(o => probs.some(p => p[0] === o)), "probabilities must cover exactly the task's options"),
+  C(probs.every(p => 0 <= p[1] && p[1] <= 1), 'each probability must lie in [0, 1]'), C(isclose1(RR.sum(probs.map(p => p[1]))), 'probabilities must sum to 1'));
+J.output = ({ item, task, probs, model }) => build(J.outputProblems(item, task, probs, model), () => ({ item, task, probs, model }));
+J.yesNoOutput = ({ item, task, pYes, model }) => J.output({ item, task, probs: [[true, pYes], [false, 1 - pYes]], model });
+J.winner = o => o.probs.reduce((best, p) => (p[1] > best[1] ? p : best));
+J.yesProbability = o => o.probs.find(p => p[0] === true)[1];
+J.questionFor = (task, label) => ({ task: task.name, option: task.kind === 'yes/no' ? null : label });
+J.questionsOf = task => task.kind === 'yes/no' ? [J.questionFor(task, true)] : task.options.map(o => J.questionFor(task, o));
+J.sameQ = (a, b) => a.task === b.task && a.option === b.option;
+J.onQuestion = (q, label) => (q.option === null ? !!label : label === q.option);
+
+J.kappa = pairs => {
+  const labels = new Set(pairs.flat()); if (labels.size < 2) return NaN;
+  const n = pairs.length; let tf = 0, ft = 0, aT = 0, bT = 0;
+  for (const [a, b] of pairs) { if (a && !b) tf++; if (!a && b) ft++; if (a) aT++; if (b) bT++; }
+  const expected = (aT * (n - bT) + (n - aT) * bT) / n;
+  return 1 - (tf + ft) / expected;
+};
+J.goldItemProblems = (a, b, gold, options) => failed(C([a, b, gold].every(x => options.includes(x)), 'gold labels must be options of the task'), C(a !== b || gold === a, 'when both coders agree, their label is the gold label'));
+const f2 = x => (Number.isNaN(x) ? 'nan' : RR.fixed(x, 2));
+J.wouldAutoAccept = (q, out, t) => { const w = J.winner(out); return w[1] >= t && J.sameQ(J.questionFor(out.task, w[0]), q); };
+J.precision = (q, gold, t) => { const acc = gold.filter(g => J.wouldAutoAccept(q, g.jev, t)); return acc.length ? acc.filter(g => J.winner(g.jev)[0] === g.gold).length / acc.length : NaN; };
+J.calibrated = (q, gold) => { for (const t of J.THRESHOLDS) if (J.precision(q, gold, t) >= J.MIN_PRECISION) return { automated: true, acceptFrom: t };
+  return { automated: false, reasons: [`under ${RR.pct0(J.MIN_PRECISION)} of the answers Jev would auto-accept are correct, even at ${J.RAISED_ACCEPT_FROM}`] }; };
+J.validateQuestion = (q, gold) => {
+  const coderKappa = J.kappa(gold.map(g => [J.onQuestion(q, g.a), J.onQuestion(q, g.b)])), jevKappa = J.kappa(gold.map(g => [J.onQuestion(q, g.gold), J.onQuestion(q, J.winner(g.jev)[0])]));
+  const problems = failed(C(gold.length >= J.GOLD_SET_SIZE, `gold set has ${gold.length} items, needs ${J.GOLD_SET_SIZE}`),
+    C(coderKappa >= J.KAPPA_BAR, `the two coders agree at kappa ${f2(coderKappa)}, below ${J.KAPPA_BAR}: fix the codebook first`), C(jevKappa >= J.KAPPA_BAR, `Jev agrees with gold at kappa ${f2(jevKappa)}, below ${J.KAPPA_BAR}`));
+  const p90 = J.precision(q, gold, 0.9), p95 = J.precision(q, gold, 0.95);
+  return { question: q, coderKappa, jevKappa, p90, p95, verdict: problems.length ? { automated: false, reasons: problems } : J.calibrated(q, gold) };
+};
+J.validateTask = (task, gold, signOff) => build(failed(C(gold.every(g => g.jev.task.name === task.name), `every gold item must be Jev's answer on ${RR.pyRepr(task.name)}`)),
+  () => ({ task, gold, signOff, questions: J.questionsOf(task).map(q => J.validateQuestion(q, gold)) }));
+J.verdictFor = (v, q) => (v.questions.find(x => J.sameQ(x.question, q)) || { verdict: { automated: false, reasons: ['question was not validated'] } }).verdict;
+J.decisionProblems = (taskName, label, by) => by.human ? [] : failed(C(by.task.name === taskName, `Jev was validated for ${RR.pyRepr(by.task.name)}, not ${RR.pyRepr(taskName)}`),
+  C(by.task.automation === 'WHEN_VALIDATED', 'people read every item on this task'), C(J.verdictFor(by, J.questionFor(by.task, label)).automated, 'this question is coded by hand'));
+const thresholdProblems = (verdict, p) => (!verdict.automated ? verdict.reasons : failed(C(p >= verdict.acceptFrom, `winning answer's probability ${RR.fixed(p, 2)} is below ${verdict.acceptFrom}`)));
+J.route = (out, validation) => {
+  if (!validation) return { decided: false, reasons: ['task not yet validated against a gold set'] };
+  const [label, p] = J.winner(out);
+  const reasons = [...failed(C(validation.task.name === out.task.name, `validation covers ${RR.pyRepr(validation.task.name)}, not ${RR.pyRepr(out.task.name)}`),
+    C(out.task.automation === 'WHEN_VALIDATED', 'people read every item on this task')), ...thresholdProblems(J.verdictFor(validation, J.questionFor(out.task, label)), p)];
+  return reasons.length ? { decided: false, reasons, label, p } : { decided: true, label, p };
+};
+J.readingOrder = outs => [...outs].sort((a, b) => J.yesProbability(b) - J.yesProbability(a));
+
+// a synthetic gold set: two coders, an adjudicated gold label, and Jev's answer, all seeded so a sign-off is reproducible
+J.spread = (task, label, p) => task.options.map(o => [o, o === label ? p : (1 - p) / (task.options.length - 1)]);
+J.generateGold = (task, { n, disagree, accuracy, confRight, confWrong, seed }) => {
+  const rnd = RR.seeded(seed), pick = xs => xs[Math.floor(rnd() * xs.length)], other = l => pick(task.options.filter(o => o !== l));
+  return Array.from({ length: n }, (_, i) => {
+    const gold = task.options[i % task.options.length], b = rnd() < disagree ? other(gold) : gold, right = rnd() < accuracy;
+    const label = right ? gold : other(gold), p = right ? confRight : confWrong;
+    return { a: gold, b, gold, jev: { item: `item ${i + 1}`, task, probs: J.spread(task, label, p), model: J.VERSION } };
+  });
+};
+}
+
+// label: port of pipeline/label.py — templates, freezing, rendering, canonical hashes, money and deadline formatting.
+{
+const { C, failed, isBlank, build } = RR;
+const L = (RR.L = {});
+L.MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const PAT = () => /\$(?:(\$)|([_a-z][_a-z0-9]*)|\{([_a-z][_a-z0-9]*)\}|())/gi;
+L.templateValid = w => { for (const m of String(w).matchAll(PAT())) if (m[4] !== undefined) return false; return true; };
+L.identifiers = w => [...new Set([...String(w).matchAll(PAT())].map(m => m[2] ?? m[3]).filter(Boolean))];
+L.substitute = (w, facts) => String(w).replace(PAT(), (all, esc, named, braced) => (esc ? '$' : facts[named ?? braced]));
+L.itemProblems = (key, wording) => failed(C(/^[a-z][a-z0-9_]*$/.test(key), `item key ${RR.pyRepr(key)} must be snake_case`), C(!isBlank(wording), 'an item needs wording'),
+  C(L.templateValid(wording), `item ${RR.pyRepr(key)} has a malformed $placeholder`));
+L.templateProblems = (version, items) => failed(C(!isBlank(version), 'a template needs a version'), C(items.some(i => i.tier === 'core'), 'a template needs at least one core item'),
+  C(new Set(items.map(i => i.key)).size === items.length, 'item keys must be distinct'));
+L.template = ({ version, items }) => build([...items.flatMap(i => L.itemProblems(i.key, i.wording)), ...L.templateProblems(version, items)], () => ({ version, items: items.map(i => ({ key: i.key, wording: i.wording, tier: i.tier })) }));
+L.coreKeys = t => t.items.filter(i => i.tier === 'core').map(i => i.key);
+L.placeholders = t => [...new Set(t.items.flatMap(i => L.identifiers(i.wording)))];
+L.templateDocument = t => ({ version: t.version, items: t.items.map(i => ({ key: i.key, wording: i.wording, tier: i.tier })) });
+L.templateHash = t => RR.sha256OfCanonical(L.templateDocument(t));
+L.missingFactProblems = (t, keys) => { const missing = L.placeholders(t).filter(p => !keys.includes(p)).sort(); return failed(C(!missing.length, 'facts missing for: ' + missing.join(', '))); };
+L.render = (t, facts) => build(L.missingFactProblems(t, Object.keys(facts)), () => {
+  const texts = t.items.map(i => [i.key, L.substitute(i.wording, facts)]), hash = L.templateHash(t);
+  const doc = { template_version: t.version, template_hash: hash, items: texts.map(([key, text]) => ({ key, text })), facts: { ...facts } };
+  return { texts, templateHash: hash, hash: RR.sha256OfCanonical(doc), doc };
+});
+L.CURRENCIES = { USDC: { code: 'USDC', decimals: 6 }, GBP: { code: 'GBP', decimals: 2 } };
+L.currencyProblems = (code, decimals) => failed(C(/^[A-Z]{3,5}$/.test(code), `currency code ${RR.pyRepr(code)} must be 3-5 capitals`), C(0 <= decimals && decimals <= 18, `decimals must lie in [0, 18], got ${decimals}`));
+L.formatAmount = (baseUnits, cur) => {
+  const n = BigInt(baseUnits), neg = n < 0n, digits = (neg ? -n : n).toString().padStart(cur.decimals + 1, '0');
+  const int = digits.slice(0, digits.length - cur.decimals) || '0', frac = digits.slice(digits.length - cur.decimals);
+  const twoPlaces = frac.length <= 2 || /^0*$/.test(frac.slice(2)), sign = neg ? '-' : '';
+  const coef = (neg ? -n : n).toString(), adjusted = coef.length - 1 - cur.decimals;
+  // Decimal's own str() switches to E-notation below 1E-6, so tiny 18-decimal amounts print as Python prints them
+  if (!twoPlaces && adjusted < -6) return `${sign}${coef[0]}${coef.length > 1 ? '.' + coef.slice(1) : ''}E-${-adjusted} ${cur.code}`;
+  const shown = twoPlaces ? frac.slice(0, 2).padEnd(2, '0') : frac;
+  return `${sign}${int.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${shown} ${cur.code}`;
+};
+L.formatDeadline = ms => { const d = new Date(ms); return `${d.getUTCDate()} ${L.MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`; };
+L.termsProblems = (issuer, target, cap, deadlineMs) => failed(C(!isBlank(issuer), 'terms need an issuer'), C(target > 0, 'the target must be positive'),
+  C(0 < cap && cap <= target, 'the per-investor cap must be positive and at most the target'), C(deadlineMs != null, 'the deadline must carry a time zone'));
+L.termsFacts = t => ({ issuer: t.issuer, target: L.formatAmount(t.target, t.currency), per_investor_cap: L.formatAmount(t.cap, t.currency), deadline: L.formatDeadline(t.deadlineMs), escrow: t.escrow, share_mint: t.share_mint });
+}
+
+// phases: ports of phase.py and phase0..6 — tasks, entity checks and gate evaluation over plain evidence.
+{
+const { C, failed, isBlank, nameKey, countDistinct, isSha256, pyRepr, sum } = RR;
+const P = (RR.P = {});
+P.OWNERS = { LLM: 'writes', JEV: 'classifies', CODE: 'handles anything with one right answer', HUMANS: 'sign' };
+P.GROUPS = { OPERATOR: 'crowdfunding operator, public offer platform or promotion approver', CORPORATE_FINANCE: 'corporate-finance boutique', FOUNDER: 'founder who raised under £5m', RETAIL_INVESTOR: 'retail investor', LAWYER: 'lawyer' };
+P.GROUP_SHORT = { OPERATOR: 'Operator', CORPORATE_FINANCE: 'Corporate finance', FOUNDER: 'Founder', RETAIL_INVESTOR: 'Retail investor', LAWYER: 'Lawyer' };
+P.MIN_HYPOTHESES = 10; P.MIN_BOOKED = 5; P.MIN_CODED = 40; P.PAIN_TOP = 3; P.MIN_PAIN_FIRMS = 3; P.MIN_RUNG4_FIRMS = 2; P.MIN_OPERATORS = 8; P.HUMAN_FROM = 4;
+P.GATE_ROUND = 3; P.MIN_ROUND_PARTICIPANTS = 8; P.CORE_BAR = 0.7; P.MIN_LOIS = 2; P.MIN_FUZZ_H = 24; P.MIN_MULTISIG = 2; P.SMALL_OFFER_LIMIT = 5000000 * 100;
+P.KILL = { measure: 'operators at rung 3 or above', killIf: 'below', threshold: 2, week: 8 };
+P.PIVOTS = ['Change the output to public goods: the route map and the label standard', 'Move to a US partner under Reg CF, the US crowdfunding exemption'];
+P.TARGETS = [['OPERATOR', 8, 12], ['CORPORATE_FINANCE', 5, 8], ['FOUNDER', 15, 20], ['RETAIL_INVESTOR', 15, 20], ['LAWYER', 3, 5]];
+P.REG_AREAS = ['the UK public-offer rules (POATRs)', "the FCA's high-risk investor-journey rules (COBS 4.12A)", 'its public offer platform rules (COBS 23)', 'financial promotion rules', 'money-laundering rules', 'UK GDPR', 'share-register law', 'the crypto regime'];
+P.VENDOR_VIEWS = { NO_AUTHORISATION_NEEDED: 'the team, as a technology vendor, needs no FCA authorisation', AUTHORISATION_NEEDED: 'the team needs FCA authorisation', NOT_ANSWERED: 'the memo does not answer the vendor question' };
+P.RAILS = { STABLECOIN: 'go: the raise settles in stablecoins', FIAT_CLIENT_MONEY: "fall back to fiat through the partner's client-money account, with the chain recording commitments 1:1" };
+P.DESIGN_TOPICS = ['raise size and which exemption it uses', 'who owns the investor journey', 'how the money flows', 'how the token links to the share register or nominee', 'the kill switch and refund policy'];
+P.HARDENING = ['Freeze the code', 'Internal review', 'Fuzzing', 'External audit', 'Fixes', 'Re-review', 'Verifiable build', 'Mainnet deployment by multisig', 'Incident drills', 'Dry run at nominal value'];
+P.BLOCKING = ['critical', 'high'];
+P.SEVS = ['Sev-0', 'Sev-1', 'Sev-2', 'Sev-3', 'Sev-4']; P.WORST_ALLOWED = 2;
+const R = (criterion, met, detail) => ({ criterion, met: !!met, detail });
+const instr = RR.E.INSTRUCTIONS;
+const T = (o, t) => [o, t];
+const so = (signer, tz = 'UTC') => RR.signOffProblems(signer, tz);
+
+// shared entities
+P.frnProblems = frn => failed(C(/^[0-9]{6,7}$/.test(frn), `an FRN is 6 or 7 digits, got ${pyRepr(frn)}`));
+P.authProblems = (frn, checkedBy) => [...P.frnProblems(frn), ...so(checkedBy)];
+P.docProblems = (person, sha) => failed(C(!isBlank(person), 'a signed document needs the person who signed it'), C(isSha256(sha), "the document's SHA-256 must be 64 lowercase hex characters"));
+P.demoCriterion = rows => {
+  const confirmed = new Set(rows.filter(r => r.confirmed && !RR.signatureProblems(r.sig).length).map(r => r.sig));
+  const covered = new Set(rows.filter(r => !RR.signatureProblems(r.sig).length && confirmed.has(r.sig)).map(r => r.instr));
+  const missing = instr.filter(i => !covered.has(i));
+  return R('Confirmed devnet signature for every escrow instruction', !missing.length, missing.length ? 'missing: ' + missing.join(', ') : 'all confirmed');
+};
+
+// phase 0
+P.hypProblems = h => failed(C(!isBlank(h.measure), 'a kill metric needs a named measure'), C(h.week >= 0, `deadline week cannot be negative, got ${h.week}`), C(!isBlank(h.statement), 'a hypothesis needs a statement'));
+P.ledgerProblems = hs => failed(C(hs.length >= P.MIN_HYPOTHESES, `a ledger needs at least ${P.MIN_HYPOTHESES} hypotheses, got ${hs.length}`), C(countDistinct(hs.map(h => h.statement)) === hs.length, 'hypothesis statements must be distinct'));
+P.killTriggered = (killIf, threshold, observed) => (killIf === 'below' ? observed < threshold : observed > threshold);
+P.bookingProblems = b => failed(C(!isBlank(b.contact), 'a booking needs a named contact'));
+
+// phase 1
+P.contactProblems = c => [...failed(C(!isBlank(c.name), 'a contact needs a name')), ...(c.frn ? P.authProblems(c.frn, c.checkedBy) : [])];
+P.interviewProblems = i => failed(C(!isBlank(i.contact), 'an interview needs a contact'), C(i.segments.length > 0, 'an interview needs at least one transcript segment'), C(new Set(i.segments).size === i.segments.length, 'segment ids must be distinct'));
+P.rankingProblems = r => failed(C(Number.isInteger(r.rank) && r.rank >= 1, `a rank starts at 1, got ${r.rank}`));
+P.ladderProblems = (row, jevV) => {
+  const by = row.by === 'jev' ? jevV : { human: true };
+  if (row.by === 'jev' && !jevV) return ["Jev's evidence-ladder task has no signed-off validation"];
+  if (row.by === 'human' && so(row.signer).length) return so(row.signer);
+  const decision = RR.J.decisionProblems('evidence-ladder', row.rung, by);
+  return decision.length ? decision : failed(C(row.rung < P.HUMAN_FROM || row.by === 'human', `rung ${row.rung} counts only once a human confirms it`));
+};
+P.frnIndex = contacts => Object.fromEntries(contacts.filter(c => c.frn).map(c => [nameKey(c.name), c.frn]));
+P.firmsNamed = (names, idx) => new Set(names.map(nameKey).filter(k => k in idx).map(k => idx[k]));
+P.killTest = ({ engaged, atRung3, week }) => !P.killTriggered('below', P.KILL.threshold, atRung3) ? 'continue' : week < P.KILL.week ? 'pending' : engaged < P.MIN_OPERATORS ? 'undersampled' : 'pivot';
+P.p1Valid = (ev, ctx) => {
+  const contacts = ev.contacts.filter(c => !P.contactProblems(c).length), interviews = ev.interviews.filter(i => !P.interviewProblems(i).length);
+  const ladder = ev.ladder.filter(l => !P.ladderProblems(l, ctx.jev['evidence-ladder']).length), rankings = ev.rankings.filter(r => !P.rankingProblems(r).length);
+  return { contacts, interviews, ladder, rankings };
+};
+P.evaluateKill = (ev, ctx) => {
+  const v = P.p1Valid(ev, ctx), ops = P.frnIndex(v.contacts.filter(c => c.group === 'OPERATOR'));
+  const engaged = P.firmsNamed(v.ladder.map(s => s.contact), ops).size, atRung3 = P.firmsNamed(v.ladder.filter(s => s.rung >= 3).map(s => s.contact), ops).size;
+  return { engaged, atRung3, outcome: P.killTest({ engaged, atRung3, week: ev.week }) };
+};
+
+// phase 2
+P.memoProblems = m => failed(C(!isBlank(m.counsel), 'a memo needs the issuing counsel'), C(isSha256(m.sha), "the memo's SHA-256 must be 64 lowercase hex characters"));
+P.earlierProblems = o => failed(C(o.closed >= o.firstMade, 'an offer cannot close before it is first made'), C(o.pence >= 0, 'consideration cannot be negative'));
+P.lookbackStart = d => RR.addDays(RR.minusMonths(d, 12), 1);
+P.smallOffer = (pence, firstMade, earlier) => {
+  const start = P.lookbackStart(firstMade), counted = earlier.filter(o => !P.earlierProblems(o).length && o.firstMade <= firstMade && o.closed >= start);
+  const total = pence + sum(counted.map(o => o.pence));
+  return { start, counted, total, applies: total <= P.SMALL_OFFER_LIMIT };
+};
+
+// phase 3
+P.walkthroughProblems = w => [...failed(C(!isBlank(w.officer), "a walkthrough needs the compliance officer's name")), ...P.authProblems(w.frn, w.recordedBy)];
+P.answerProblems = a => failed(C(1 <= a.round && a.round <= P.GATE_ROUND, `rounds run from 1 to ${P.GATE_ROUND}, got ${a.round}`), C(!isBlank(a.participant), 'an answer needs a participant'),
+  C(isSha256(a.hash), 'the template hash must be 64 lowercase hex characters'));
+P.COMPREHENSION = `At least ${RR.pct0(P.CORE_BAR)} of round-${P.GATE_ROUND} answers on core label items are correct`;
+P.comprehension = (answers, frozen) => {
+  if (!frozen) return { r: R(P.COMPREHENSION, false, 'label wording not frozen yet'), share: 0, participants: 0, unscored: 0, n: 0 };
+  const core = RR.L.coreKeys(frozen.template), gate = answers.filter(a => !P.answerProblems(a).length && a.round === P.GATE_ROUND && a.hash === frozen.hash && core.includes(a.item));
+  const participants = countDistinct(gate.map(a => a.participant)), unscored = gate.filter(a => a.score === '').length, share = gate.length ? gate.filter(a => a.score === 'correct').length / gate.length : 0;
+  return { r: R(P.COMPREHENSION, participants >= P.MIN_ROUND_PARTICIPANTS && unscored === 0 && share >= P.CORE_BAR, `${RR.pct0(share)} correct from ${participants} participants; ${unscored} answers unscored`), share, participants, unscored, n: gate.length };
+};
+
+// phase 4
+P.issuerProblems = i => failed(C(!isBlank(i.name), 'the pilot issuer needs a name'), C(/^(?:[0-9]{8}|(?:SC|NI|R0)[0-9]{6})$/.test(i.number), `${pyRepr(i.number)} is not a UK company number`));
+P.ddProblems = d => [...P.frnProblems(d.frn), ...P.docProblems(d.signedBy, d.sha)];
+P.loiProblems = l => [...P.frnProblems(l.frn), ...P.docProblems(l.signatory, l.sha)];
+P.partnerProblems = p => [...P.frnProblems(p.frn), ...failed(C(!isBlank(p.owner), 'the pilot partner needs a named compliance owner'))];
+
+// phase 5
+P.revisionProblems = sha => failed(C(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(sha), `${pyRepr(sha)} is not a full git commit hash`));
+P.findingProblems = f => [...failed(C(!isBlank(f.ref) && !isBlank(f.title), 'a finding needs a reference and a title'), C(f.resolution !== 'dismissed' || !isBlank(f.reason), 'a dismissal needs a reason')),
+  ...so(f.decidedBy), ...(f.resolution === 'fixed' ? P.revisionProblems(f.fixRev) : []), ...(f.resolution !== 'open' ? so(f.signer) : [])];
+P.campaignProblems = c => { const a = RR.ms(c.start, c.tz), b = RR.ms(c.end, c.tz), aware = a != null && b != null;
+  return [...P.revisionProblems(c.rev), ...failed(C(aware, 'campaign times must carry a time zone'), C(aware && b >= a, 'a campaign cannot end before it starts'), C(c.failures >= 0, 'failure counts cannot be negative'))]; };
+P.signerList = s => String(s).split(',').map(x => x.trim()).filter(Boolean);
+P.ceremonyProblems = k => { const signers = P.signerList(k.signers), d = countDistinct(signers);
+  return [...failed(C(isSha256(k.sha), "the ceremony record's SHA-256 must be 64 lowercase hex characters"), C(d === signers.length, 'each multisig signer must be a different person'),
+    C(P.MIN_MULTISIG <= k.threshold && k.threshold <= d, `the threshold must be at least ${P.MIN_MULTISIG} and at most the number of signers`)), ...so(k.witness)]; };
+P.approvalProblems = a => [...P.frnProblems(a.frn), ...failed(C(a.runbooks.length > 0, 'an approval needs at least one runbook'), C(countDistinct(a.runbooks.map(r => r.name)) === a.runbooks.length, 'runbook names must be distinct'),
+  C(a.runbooks.every(r => isSha256(r.sha)), 'each runbook needs its SHA-256'), C(!isBlank(a.approvedBy), "the approval needs the partner's signatory"))];
+
+// phase 6
+P.incidentProblems = i => failed(C(!isBlank(i.ref) && !isBlank(i.summary), 'an incident needs a reference and a summary'));
+P.reportProblems = r => failed(C(isSha256(r.sha), "the report's SHA-256 must be 64 lowercase hex characters"));
+P.snapshotOf = st => ({ status: st.status, vault: st.vault, mint_supply: st.mint.supply, mint_authority: st.mint.mint_authority, commitments: { ...st.commitments }, shares: RR.E.nonzero(st.shares) });
+P.asCodedProblems = (model, obs) => {
+  if (!model.ok) return ['the on-chain history is impossible under the coded rules: ' + model.reasons.join('; ')];
+  const ex = P.snapshotOf(model.value), E = RR.E, cs = Object.values(obs.commitments);
+  return [...failed(C(ex.status === obs.status, `status: coded ${ex.status}, chain ${obs.status}`), C(ex.vault === obs.vault, `vault: coded ${ex.vault}, chain ${obs.vault}`),
+    C(ex.mint_supply === obs.mint_supply, 'share supply differs from the coded result'), C(ex.mint_authority === obs.mint_authority, 'mint authority differs from the coded result'),
+    C(E.eq(ex.commitments, obs.commitments), 'commitment accounts differ from the coded result'), C(E.eq(ex.shares, E.nonzero(obs.shares)), 'share balances differ from the coded result')),
+  ...failed(C(obs.status !== 'open', 'the raise has not been finalized or cancelled'), C(cs.every(c => c.settlement !== 'pending'), 'some commitments are still unsettled'),
+    C(obs.vault === 0, 'the vault still holds stablecoins'), C(obs.status !== 'succeeded' || obs.mint_authority === null, 'mint authority has not been revoked'))];
+};
+P.mismatches = (what, chain, books) => { const nz = RR.E.nonzero, c = nz(chain), b = nz(books), holders = [...new Set([...Object.keys(c), ...Object.keys(b)])].sort();
+  return holders.filter(h => (chain[h] || 0) !== (books[h] || 0)).map(h => `${what} for ${h}: chain ${chain[h] || 0}, records ${books[h] || 0}`); };
+P.reconciliationProblems = (obs, books) => { const cs = Object.values(obs.commitments), E = RR.E;
+  return [...P.mismatches('register', E.nonzero(obs.shares), books.register), ...P.mismatches('committed', E.perInvestor(cs), books.committed), ...P.mismatches('refunded', E.perInvestor(cs.filter(c => c.settlement === 'refunded')), books.refunded)]; };
+P.readingPriority = m => Math.max(m.complaint, m.vulnerability);
+
+const sevOrder = s => P.BLOCKING.includes(s);
+P.PHASES = [
+  { number: 0, name: 'Frame', goal: 'Turn the problem into testable hypotheses, and build a devnet prototype to show in interviews.', when: 'Today (hackathon), 1–2 days', weeks: [-0.4, 0], after: [],
+    tasks: [T('LLM', 'Draft the problem brief'), T('LLM', `Draft a hypotheses ledger: ≥${P.MIN_HYPOTHESES} hypotheses, each with a kill metric`), T('LLM', 'Draft an assumption map'), T('LLM', 'Draft a value-chain map'), T('JEV', 'Pin the version to jev-1.13.0'), T('JEV', 'Define the question sets for later phases'), T('CODE', 'Set up the repo, with logging of every model call'), T('CODE', 'Build the devnet prototype: ' + instr.join(' / ') + ', with a mock eligibility record'), T('CODE', 'Create a Token-2022 mint with the NonTransferable and PermanentDelegate extensions'), T('CODE', 'Write LiteSVM tests for the core invariants'), T('HUMANS', 'Choose the hypotheses and kill metrics'), T('HUMANS', 'Run a 30-minute pre-mortem'), T('HUMANS', 'Run 3–5 hallway interviews on a paper label: fictional company, no real money, consent given'), T('HUMANS', `Book ≥${P.MIN_BOOKED} discovery conversations`)],
+    evaluate: ev => {
+      const a = ev.agreed, books = ev.bookings.filter(b => !P.bookingProblems(b).length), d = countDistinct(books.map(b => b.contact));
+      return [a ? R('Hypotheses ledger agreed', true, `${a.hyps.length} hypotheses, signed off by ${a.signer}`) : R('Hypotheses ledger agreed', false, 'no signed-off ledger yet'),
+        R(`At least ${P.MIN_BOOKED} discovery conversations booked`, d >= P.MIN_BOOKED, `${d} distinct contacts booked`), P.demoCriterion(ev.demo)];
+    } },
+  { number: 1, name: 'Discover & validate', goal: 'Find out whether authorised firms, founders and investors really have this problem, and what a compliance officer needs to see before saying yes.', when: 'Weeks 1–8', weeks: [0, 8], after: [0],
+    tasks: [T('LLM', 'Transcribe interviews, with consent'), T('LLM', 'Draft interview guides'), T('LLM', 'Draft outreach'), T('LLM', 'Build a lead list from the FCA register, checked by a person'), T('LLM', 'Summarise themes'), T('JEV', 'Code each transcript segment against the codebook, one question per code'), T('JEV', 'Score each contact on the evidence ladder'), T('HUMANS', 'Run every interview'), T('HUMANS', `Hand-label about ${RR.J.GOLD_SET_SIZE} segments as a gold set and check Jev's agreement before relying on it`), T('HUMANS', `Confirm every contact at rung ${P.HUMAN_FROM} or above`), T('HUMANS', 'Make the gate call')],
+    evaluate: (ev, ctx) => {
+      const v = P.p1Valid(ev, ctx), idx = P.frnIndex(v.contacts), codes = new Set(ev.codes), qs = ev.codebook;
+      const coded = new Set(v.interviews.filter(i => i.segments.every(s => qs.every(q => codes.has(s + '|' + q)))).map(i => JSON.stringify(i.segments))).size;
+      const pain = P.firmsNamed(v.rankings.filter(r => r.rank <= P.PAIN_TOP).map(r => r.contact), idx).size, r4 = P.firmsNamed(v.ladder.filter(s => s.rung >= 4).map(s => s.contact), idx).size;
+      const bl = ev.blockers.filter(b => !isBlank(b));
+      const cb = failed(C(qs.length > 0, 'a codebook needs at least one question'), C(new Set(qs).size === qs.length, 'codebook questions must be distinct'));
+      if (cb.length) return { blocked: cb };
+      return [R(`At least ${P.MIN_CODED} interviews coded`, coded >= P.MIN_CODED, `${coded} interviews fully coded`), R(`At least ${P.MIN_PAIN_FIRMS} authorised firms rank the pain in their top ${P.PAIN_TOP}`, pain >= P.MIN_PAIN_FIRMS, `${pain} authorised firms`),
+        R(`At least ${P.MIN_RUNG4_FIRMS} authorised firms reach rung 4`, r4 >= P.MIN_RUNG4_FIRMS, `${r4} authorised firms, each confirmed by a human`), R('No fatal legal blocker', !bl.length, bl.length ? bl.join('; ') : 'none recorded')];
+    } },
+  { number: 2, name: 'Legal pathway', goal: "Confirm the minimum legal structure and get counsel's view in writing.", when: 'Weeks 3–12', weeks: [2, 12], after: [0],
+    tasks: [T('LLM', 'Draft a regulatory map covering ' + P.REG_AREAS.join('; ')), T('LLM', 'Draft counsel questions'), T('LLM', 'Draft route map v0.5'), T('LLM', 'Draft a data-protection assessment'), T('JEV', "Prototype route-map triage, classifying founders' own descriptions of their raise"), T('CODE', 'Rules handle the numeric limits, starting with the £5m small-offer exception'), T('HUMANS', 'Instruct counsel'), T('HUMANS', 'Hold an FCA Innovation Pathways conversation'), T('HUMANS', 'Make the decisions')],
+    evaluate: ev => {
+      const m = ev.memo && !P.memoProblems(ev.memo).length ? ev.memo : null, s = ev.settlement && !so(ev.settlement.signer).length ? ev.settlement : null;
+      const c1 = 'Counsel confirms in writing that the team, as a technology vendor, needs no FCA authorisation';
+      return [m ? R(c1, m.view === 'NO_AUTHORISATION_NEEDED', `${m.counsel}, ${m.issuedOn}: ${P.VENDOR_VIEWS[m.view]}`) : R(c1, false, 'no counsel memo yet'),
+        s ? R('Stablecoin decision made', true, `${P.RAILS[s.rail]}; decided by ${s.signer}`) : R('Stablecoin decision made', false, 'no decision yet')];
+    } },
+  { number: 3, name: 'Prototype & label', goal: 'A devnet flow that works end to end, and a label ordinary people understand.', when: 'Weeks 4–12', weeks: [3, 12], after: [0],
+    tasks: [T('CODE', 'Build the SAS eligibility schema, with the credential held by the partner'), T('CODE', 'Build the escrow instructions: ' + instr.join(' / ') + '. Finalize only records the outcome; cancel can only lead to refunds'), T('CODE', "Build the share-mirror token: Token-2022 with NonTransferable, PermanentDelegate and metadata, including the label's hash"), T('CODE', 'Build the investor UI, operator console, and a public page showing the live amount raised'), T('LLM', 'Draft the program code, tests, fuzz harnesses, front end, label templates and plain-language rewrites'), T('JEV', 'Score free-text comprehension answers against the rubric'), T('JEV', "Rate issuers' risk statements as specific or boilerplate"), T('CODE', 'Put the on-chain facts on the label and run the invariant tests'), T('HUMANS', 'Two-person review of all program code'), T('HUMANS', `Run 2–${P.GATE_ROUND} rounds of label comprehension interviews, 8–12 participants each`), T('HUMANS', 'Freeze the label wording')],
+    evaluate: (ev, ctx) => {
+      const w = ev.walkthrough && !P.walkthroughProblems(ev.walkthrough).length ? ev.walkthrough : null, c1 = "A partner's compliance officer has walked through the devnet demo";
+      return [w ? R(c1, true, `${w.officer} (FRN ${w.frn}), ${w.heldOn}`) : R(c1, false, 'no walkthrough recorded'), P.demoCriterion(ev.demo), P.comprehension(ev.answers, ctx.frozen).r];
+    } },
+  { number: 4, name: 'Partner commitment & pilot design', goal: 'Turn interest into a pilot agreement and a candidate issuer.', when: 'Weeks 10–16', weeks: [9, 16], after: [1],
+    tasks: [T('LLM', 'Draft the LOIs'), T('LLM', 'Draft a responsibility matrix'), T('LLM', 'Draft a first-pass threat model'), T('LLM', 'Draft the pilot design document covering ' + P.DESIGN_TOPICS.join('; ')), T('HUMANS', 'Negotiate and sign'), T('HUMANS', "Run a second pre-mortem with the partner's compliance officer")],
+    evaluate: ev => {
+      const signed = new Set(ev.lois.filter(l => !P.loiProblems(l).length).map(l => l.frn)), p = ev.partner && !P.partnerProblems(ev.partner).length ? ev.partner : null;
+      const i = ev.issuer && !P.issuerProblems(ev.issuer).length ? ev.issuer : null, dd = i && i.dd && !P.ddProblems(i.dd).length ? i.dd : null;
+      const c2 = 'One pilot partner with a named compliance owner', c3 = "One pilot issuer that passes the partner's due diligence";
+      const ddp = !dd ? ['due diligence not done'] : failed(C(p && dd.frn === p.frn, "due diligence must be the pilot partner's"), C(dd.outcome === 'passed', 'due diligence did not pass'));
+      return [R(`At least ${P.MIN_LOIS} signed LOIs`, signed.size >= P.MIN_LOIS, `${signed.size} distinct authorised firms have signed`),
+        p ? R(c2, signed.has(p.frn), `FRN ${p.frn}, compliance owner ${p.owner}` + (signed.has(p.frn) ? '' : '; this firm has not signed an LOI')) : R(c2, false, 'no pilot partner yet'),
+        i ? R(c3, !ddp.length, ddp.length ? ddp.join('; ') : `${i.name} (${i.number}) passed`) : R(c3, false, 'no pilot issuer yet')];
+    } },
+  { number: 5, name: 'Harden & audit', goal: 'Audited, verifiable programs and an operation ready for real money.', when: 'Weeks 14–32', weeks: [13, 32], after: [2, 3],
+    tasks: [T('LLM', 'Suggest invariants and fuzz targets, and walk through the vulnerability checklist'), T('JEV', "Triage each finding with a severity score and a yes/no on whether it's likely a false positive"), T('CODE', 'Trident fuzzing, LiteSVM and Mollusk tests, the verifiable build, and monitoring alerts'), T('HUMANS', 'Commission an external Solana-specialist audit'), T('HUMANS', 'Sign off fixes'), T('HUMANS', 'Hold a key ceremony on hardware wallets'), T('HUMANS', 'Provide the multisig deployment signatures')],
+    evaluate: ev => {
+      if (P.revisionProblems(ev.release).length) return { blocked: ['release: ' + P.revisionProblems(ev.release)[0]] };
+      const fs = ev.findings.filter(f => !P.findingProblems(f).length), blocking = fs.filter(f => f.resolution === 'open' && sevOrder(f.severity)).map(f => f.ref);
+      const on = ev.campaigns.filter(c => !P.campaignProblems(c).length && c.rev === ev.release), ms = sum(on.map(c => RR.ms(c.end, c.tz) - RR.ms(c.start, c.tz))), fails = sum(on.map(c => c.failures));
+      const k = ev.ceremony && !P.ceremonyProblems(ev.ceremony).length ? ev.ceremony : null, a = ev.approval && !P.approvalProblems(ev.approval).length ? ev.approval : null;
+      return [R('No open critical or high findings', !blocking.length, blocking.length ? 'open: ' + blocking.join(', ') : 'none open'),
+        R(`Invariants hold after at least ${P.MIN_FUZZ_H} hours of fuzzing`, ms >= P.MIN_FUZZ_H * 3600000 && fails === 0, `${RR.fixed(ms / 3600000, 1)} hours on ${ev.release.slice(0, 12)}, ${fails} invariant failures`),
+        k ? R('The key ceremony is documented', true, `${k.threshold}-of-${P.signerList(k.signers).length} on ${k.heldOn}`) : R('The key ceremony is documented', false, 'no ceremony recorded'),
+        a ? R('The partner signs off the runbooks', true, `${a.runbooks.length} runbooks, FRN ${a.frn}, signed by ${a.approvedBy}`) : R('The partner signs off the runbooks', false, 'no partner sign-off yet')];
+    } },
+  { number: 6, name: 'Pilot', goal: 'One real raise, roughly £50k–£250k and within the £5m exemption, run end to end by the partner, with the team acting as vendor.', when: 'Weeks 30–48', weeks: [29, 48], after: [4, 5],
+    tasks: [T('LLM', 'Draft investor communications, the pilot report and the survey analysis'), T('JEV', 'Sort incoming investor messages: complaint, signs of vulnerability, security report. People read every message; Jev only sets the order'), T('JEV', 'Classify free-text survey answers'), T('CODE', 'Replay the on-chain history through the escrow model and reconcile it with off-chain records'), T('CODE', 'Show the live amount raised'), T('HUMANS', 'The partner makes all regulated decisions: approving promotions, categorising investors, appropriateness tests and complaint handling'), T('HUMANS', 'The team handles incidents and signs off reconciliation')],
+    evaluate: (ev, ctx) => {
+      if (!ctx.chain) return { blocked: ['no on-chain record yet: set up a raise in the escrow console'] };
+      const obs = ctx.chain.snapshot, model = RR.E.replay(ctx.chain.init, ctx.chain.calls), p1 = P.asCodedProblems(model, obs), p2 = P.reconciliationProblems(obs, ev.books), signed = !so(ev.books.signer).length;
+      const inc = ev.incidents.filter(i => !P.incidentProblems(i).length), worse = inc.filter(i => i.severity < P.WORST_ALLOWED).map(i => i.ref);
+      const missing = [['comprehension survey', ev.survey], ['blameless review', ev.review]].filter(([, r]) => !r || P.reportProblems(r).length).map(([n]) => n);
+      return [R('The raise closes or refunds exactly as coded', !p1.length, p1.length ? p1.join('; ') : `${obs.status}, fully settled`),
+        R('Reconciliation matches exactly', !p2.length && signed, p2.length ? p2.join('; ') : signed ? 'matches, signed off' : 'matches, not yet signed off'),
+        R('No incident above Sev-2', !worse.length, worse.length ? 'above Sev-2: ' + worse.join(', ') : 'none above Sev-2'),
+        R('Post-pilot comprehension survey and blameless review done', !missing.length, missing.length ? 'missing: ' + missing.join(', ') : 'both done')];
+    } },
+];
+P.unmetReasons = criteria => criteria.filter(c => !c.met).map(c => `unmet: ${c.criterion} (${c.detail})`);
+}
+
+{
+// ui state: sample data (a fictional company, no real money), persistence, derived context.
+const { E, J, L, P } = RR;
+const KEY = 'raise-rails-ui-1';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const deep = o => JSON.parse(JSON.stringify(o));
+const utcStamp = () => new Date().toISOString().slice(0, 16);
+const fmtAt = (at, tz) => `${String(at).replace('T', ' ')} ${tz === '+00:00' ? 'UTC' : tz}`;
+const hex = (seed, n = 64) => { const r = RR.seeded(seed); return Array.from({ length: n }, () => '0123456789abcdef'[Math.floor(r() * 16)]).join(''); };
+const addr = seed => RR.b58encode(RR.randomBytes(32, RR.seeded(seed)));
+const sig = seed => RR.b58encode(RR.randomBytes(64, RR.seeded(seed)));
+const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const TEAM = { founder: 'Ana Ruiz', eng: 'Ben Okafor', analyst: 'Cal Whitmore', officer: 'Priya Shah' };
+
+const TEMPLATE_V2 = { version: '0.2', items: [
+  { key: 'refund', tier: 'core', wording: 'If the raise does not hit its target, your money is returned.' },
+  { key: 'withdraw', tier: 'core', wording: 'Withdrawals are permitted subject to the closing-window rules.' },
+  { key: 'risk', tier: 'core', wording: 'Capital at risk.' }] };
+const TEMPLATE_V3 = { version: '0.3', items: [
+  { key: 'refund', tier: 'core', wording: 'If $issuer does not raise $target by $deadline, every penny you put in comes back to you.' },
+  { key: 'withdraw', tier: 'core', wording: 'You can take your money back at any time before the deadline. After it, only if the company tells you something important has changed.' },
+  { key: 'cap', tier: 'core', wording: 'You can put in at most $per_investor_cap.' },
+  { key: 'risk', tier: 'core', wording: 'You could lose all the money you put in. Most young companies fail, and you may never be able to sell these shares.' },
+  { key: 'shares', tier: 'supporting', wording: 'Your shares are recorded on token $share_mint. It cannot be sold or passed on; the registrar can move it only to correct the share register.' },
+  { key: 'escrow', tier: 'supporting', wording: 'Until the raise closes, your money waits in escrow account $escrow, which nobody can spend.' }] };
+const V2_HASH = L.templateHash(TEMPLATE_V2), V3_HASH = L.templateHash(TEMPLATE_V3);
+
+const FIX = { operator: 'operator', issuer: 'issuer-multisig', registrar: 'registrar-multisig', program_address: 'raise-program-address', stablecoin: 'usdc-mint', credential: 'partner-eligibility-v1',
+  target: 500, hard_cap: 1000, per_investor_cap: 300, share_price: 10, deadline: 1000, closing_window: 100, closing_window_withdrawals: 'COVERED_ONLY' };
+const att = (i, exp = 1001) => ({ credential: FIX.credential, subject: i, expires_at: exp });
+const SCENARIOS = {
+  success: { name: 'Successful raise', calls: [['commit', { investor: 'A', amount: 300 }, 1], ['commit', { investor: 'B', amount: 200 }, 2], ['commit', { investor: 'C', amount: 100 }, 3], ['withdraw', { signer: 'C', seq: 3 }, 4], ['finalize', {}, 1100], ['claim_shares', { seq: 1 }, 1100], ['claim_shares', { seq: 2 }, 1100], ['claim_proceeds', {}, 1100]] },
+  missed: { name: 'Missed target, refunded', calls: [['commit', { investor: 'A', amount: 100 }, 1], ['finalize', {}, 1100], ['refund', { seq: 1 }, 1100]] },
+  flagged: { name: 'Material change in the window', calls: [['commit', { investor: 'A', amount: 200 }, 5], ['commit', { investor: 'B', amount: 300 }, 30], ['flag', { signer: 'operator' }, 1050], ['commit', { investor: 'C', amount: 100 }, 1050], ['withdraw', { signer: 'A', seq: 1 }, 1080]] },
+  cancelled: { name: 'Cancelled, then cranked', calls: [['commit', { investor: 'A', amount: 300 }, 10], ['commit', { investor: 'B', amount: 200 }, 20], ['cancel', { signer: 'operator' }, 400], ['crank', {}, 400]] },
+  midway: { name: 'Mid-raise (sample)', calls: [['commit', { investor: 'A', amount: 300 }, 12], ['commit', { investor: 'B', amount: 150 }, 40], ['commit', { investor: 'C', amount: 100 }, 95], ['commit', { investor: 'Mallory', amount: 100 }, 130], ['withdraw', { signer: 'C', seq: 3 }, 210]], now: 640 },
+};
+const freshEscrow = () => ({ config: { ...FIX }, mint: { extensions: E.EXTENSIONS.slice(), supply: 0, mint_authority: FIX.program_address, permanent_delegate: FIX.registrar }, signer: 'operator', initNow: 0,
+  wallets: { A: 1000, B: 1000, C: 1000, Mallory: 1000, [FIX.issuer]: 0 }, atts: { A: att('A'), B: att('B'), C: att('C'), Mallory: att('Mallory', 0) }, inited: true, log: [], now: 0,
+  form: { amount: 100, actAs: 'A', opSigner: 'operator', jump: 50, scenario: 'success' }, draft: null });
+const callOf = (kind, args, now, esc0) => kind === 'commit' ? { kind, ...args, attestation: { ...esc0.atts[args.investor] }, now } : ['withdraw', 'flag', 'finalize'].includes(kind) ? { kind, ...args, now } : { kind, ...args };
+
+const contact = (name, group, frn) => ({ name, group, frn: frn || '', checkedBy: frn ? TEAM.analyst : '' });
+const PEOPLE = ['Tamsin Clarke', 'Owen Reid', 'Joe Barrett', 'Mei Chen', 'Hal Fowler', 'Sara Iqbal', 'Rory Banks', 'Lena Vos', 'Dev Patel', 'Ines Mora', 'Kit Lawson', 'Femi Ade', 'Zoe Hart', 'Nat Byrne'];
+const sample = () => {
+  const interviews = Array.from({ length: 42 }, (_, n) => ({ id: `i${n + 1}`, contact: n < 5 ? ['Northgate Crowd', 'Moorfield Invest', 'Brightwater Raise', 'Halden Capital', 'Ellis Law LLP'][n] : PEOPLE[n % PEOPLE.length] + (n >= PEOPLE.length ? ` (${Math.floor(n / PEOPLE.length) + 1})` : ''), segs: 2 + (n * 7 % 3) }));
+  const codebook = ['pain', 'trust', 'workaround'], codebookRaw = codebook.join(', ');
+  const codes = interviews.flatMap((iv, n) => Array.from({ length: iv.segs }, (_, k) => `${iv.id}-s${k + 1}`).flatMap(s => codebook.map(q => `${s}|${q}`)).filter((c, j) => n < 38 || j % 3 !== 2));
+  const s = {
+    v: 1, gates: { 0: { signer: TEAM.founder, at: '2026-12-05T13:00', tz: '+00:00' } }, ui: { msg: {}, signer: TEAM.founder, tz: '+00:00' },
+    p0: { hyps: [
+        ['Operators spend more than two days per raise reconciling commitments by hand', 'operators confirming ≥2 days per raise', 'below', 3, 6],
+        ['Compliance officers would accept on-chain escrow if refunds are automatic', 'officers accepting in principle', 'below', 2, 8],
+        ['Founders raising under £5m pay more than 6% in platform fees', 'founders reporting fees over 6%', 'below', 5, 6],
+        ['Retail investors cannot say what happens to their money if a raise fails', 'investors answering the refund question wrongly', 'below', 6, 4],
+        ['A one-page label lifts refund-rule comprehension above 70%', 'round-3 core items correct, %', 'below', 70, 12],
+        ['Operators would pay a per-raise fee to a technology vendor', 'operators naming a price', 'below', 2, 8],
+        ['At least one authorised partner accepts stablecoin settlement', 'partners accepting the stablecoin rail', 'below', 1, 12],
+        ['Founders accept a closing window after the deadline', 'founders objecting to the window', 'above', 5, 6],
+        ['Share-register updates are the slowest step after a raise closes', 'firms ranking the register slowest', 'below', 3, 8],
+        ['Investors want to see the live amount raised before committing', 'investors calling it decisive', 'below', 5, 4]].map(([statement, measure, killIf, threshold, week]) => ({ statement, measure, killIf, threshold, week })),
+      agreed: null,
+      bookings: [['Northgate Crowd', 'OPERATOR', '2026-12-08'], ['Halden Capital', 'CORPORATE_FINANCE', '2026-12-09'], ['Moorfield Invest', 'OPERATOR', '2026-12-09'], ['Ellis Law LLP', 'LAWYER', '2026-12-10'], ['Tamsin Clarke', 'FOUNDER', '2026-12-11'], ['Joe Barrett', 'RETAIL_INVESTOR', '2026-12-11']].map(([contact, group, date]) => ({ contact, group, date })),
+      demo: E.INSTRUCTIONS.map((instr, i) => ({ instr, sig: sig(100 + i), confirmed: true })) },
+    p1: { contacts: [contact('Northgate Crowd', 'OPERATOR', '100001'), contact('Moorfield Invest', 'OPERATOR', '100002'), contact('Brightwater Raise', 'OPERATOR', '1000003'), contact('Kestrel Platform', 'OPERATOR', '100004'),
+        contact('Lumen Equity', 'OPERATOR', '100005'), contact('Halden Capital', 'CORPORATE_FINANCE', '200001'), contact('Tamsin Clarke', 'FOUNDER'), contact('Owen Reid', 'FOUNDER'), contact('Joe Barrett', 'RETAIL_INVESTOR'), contact('Mei Chen', 'RETAIL_INVESTOR'), contact('Ellis Law LLP', 'LAWYER')],
+      codebookRaw, interviews, codes,
+      rankings: [['Northgate Crowd', 1], ['Moorfield Invest', 2], ['Brightwater Raise', 3], ['Kestrel Platform', 5], ['Halden Capital', 2]].map(([contact, rank]) => ({ contact, rank })),
+      ladder: [['Northgate Crowd', 5, 'human', TEAM.analyst], ['Moorfield Invest', 4, 'jev', ''], ['Brightwater Raise', 3, 'jev', ''], ['Kestrel Platform', 2, 'jev', ''], ['Lumen Equity', 1, 'jev', ''], ['Halden Capital', 3, 'human', TEAM.analyst]].map(([contact, rung, by, signer]) => ({ contact, rung, by, signer })),
+      blockers: [], week: 6 },
+    p2: { memo: { counsel: 'Ellis Law LLP', issuedOn: '2027-02-01', sha: hex(21), view: 'NO_AUTHORISATION_NEEDED' }, settlement: null,
+      offer: { pounds: 150000, firstMade: '2027-09-01', earlier: [{ firstMade: '2026-10-01', closed: '2027-01-15', pounds: 400000 }, { firstMade: '2025-03-01', closed: '2025-08-30', pounds: 1200000 }] } },
+    p3: { walkthrough: null, demo: E.INSTRUCTIONS.map((instr, i) => ({ instr, sig: sig(200 + i), confirmed: true })), answers: [
+        ...Array.from({ length: 9 }, (_, n) => ['refund', 'withdraw', 'risk'].map((item, k) => ({ round: 3, participant: `P${String(n + 1).padStart(2, '0')}`, item, hash: V3_HASH, score: (n * 3 + k) % 9 === 4 || (n * 3 + k) % 9 === 7 ? 'wrong' : 'correct' }))).flat(),
+        ...Array.from({ length: 8 }, (_, n) => ({ round: 2, participant: `P${n + 10}`, item: 'refund', hash: V2_HASH, score: n % 3 ? 'correct' : 'wrong' }))] },
+    p4: { lois: [{ frn: '100001', signatory: 'Dan Mercer', signedOn: '2027-03-01', sha: hex(41) }], partner: { frn: '100001', owner: TEAM.officer }, issuer: { name: 'Fernhill Cider Ltd', number: '14523876', dd: null } },
+    p5: { release: hex(51, 40), steps: [true, true, true, true, false, false, false, false, false, false], findings: [
+        { ref: 'F-01', title: 'Crank can settle one commitment twice', severity: 'critical', decidedBy: 'Audit lead', resolution: 'fixed', fixRev: hex(51, 40), reason: '', signer: TEAM.eng },
+        { ref: 'F-02', title: 'Withdraw reads the flag sequence after the commit, not before', severity: 'high', decidedBy: 'Audit lead', resolution: 'open', fixRev: '', reason: '', signer: '' },
+        { ref: 'F-03', title: 'Events omit the commitment sequence number', severity: 'medium', decidedBy: 'Audit lead', resolution: 'open', fixRev: '', reason: '', signer: '' },
+        { ref: 'F-04', title: 'Rent-exemption check repeated in claim_shares', severity: 'low', decidedBy: 'Audit lead', resolution: 'dismissed', fixRev: '', reason: 'harmless: guarded by the account loader', signer: TEAM.eng }],
+      campaigns: [{ rev: hex(51, 40), start: '2027-06-01T09:00', end: '2027-06-01T18:00', tz: '+00:00', failures: 0 }, { rev: hex(51, 40), start: '2027-06-02T09:00', end: '2027-06-02T18:00', tz: '+00:00', failures: 0 },
+        { rev: hex(52, 40), start: '2027-05-20T08:00', end: '2027-05-21T14:00', tz: '+00:00', failures: 2 }], ceremony: null, approval: null },
+    p6: { tamper: { vault: '', status: '', authority: '' }, books: { rows: [{ who: 'A', register: 0, committed: 300, refunded: 0 }, { who: 'B', register: 0, committed: 150, refunded: 0 }], signer: '' },
+      incidents: [{ ref: 'INC-1', severity: 3, summary: 'Public page showed a stale total for four minutes' }], survey: null, review: null,
+      messages: [['m1', "I can't find my money since the raise closed and nobody answers my emails.", 0.86, 0.22], ['m2', "My husband died last month and I don't understand what I invested in.", 0.12, 0.91],
+        ['m3', 'Your public page shows a different total from the email you sent.', 0.41, 0.03], ['m4', 'How do I see my shares?', 0.05, 0.04], ['m5', 'Someone messaged me offering double for my tokens. Is that you?', 0.18, 0.37]].map(([id, text, complaint, vulnerability]) => ({ id, text, complaint, vulnerability })) },
+    esc: freshEscrow(),
+    label: { draft: deep(TEMPLATE_V3), frozen: { template: deep(TEMPLATE_V3), signer: TEAM.founder, at: '2027-03-12T10:30', tz: '+00:00' },
+      terms: { issuer: 'Fernhill Cider Ltd', currency: 'USDC', target: 150000000000, cap: 10000000000, deadline: '2027-10-29T17:00', tz: '+00:00', escrow: addr(61), share_mint: addr(62) } },
+    jev: { validations: { 'evidence-ladder': { params: { n: 200, disagree: 0.02, accuracy: 0.97, confRight: 0.97, confWrong: 0.6, seed: 7 }, signer: TEAM.analyst, at: '2027-01-20T16:10', tz: '+00:00' } },
+      gen: { task: 'evidence-ladder', n: 200, disagree: 2, accuracy: 97, confRight: 0.97, confWrong: 0.6, seed: 7 }, route: { task: 'evidence-ladder', item: 'Brightwater Raise, call notes 14 Jan', model: J.VERSION, label: 3, p: 0.93 } },
+  };
+  s.p0.agreed = { hyps: deep(s.p0.hyps), signer: TEAM.founder, at: '2026-12-05T12:40', tz: '+00:00' };
+  loadScenario(s.esc, 'midway'); s.esc.form.actAs = 'C';
+  return s;
+};
+function loadScenario(e, key) {
+  const sc = SCENARIOS[key]; e.log = []; e.inited = true;
+  let st = E.initRaise({ signer: e.signer, config: e.config, mint: e.mint, wallets: e.wallets, now: e.initNow }).value;
+  for (const [kind, args, now] of sc.calls) { const call = callOf(kind, args, now, e), r = E.applyCall(st, call); e.log.push({ call, ok: r.ok, reasons: r.ok ? [] : r.reasons }); if (r.ok) st = r.value; e.now = now; }
+  if (sc.now != null) e.now = sc.now;
+}
+
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || S.v !== 1) S = sample();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage may be off; state lives in memory */ } };
+
+// derived context, rebuilt once per render
+const p1Codebook = p => String(p.codebookRaw ?? '').split(',').map(s => s.trim()).filter(Boolean);
+const segsOf = iv => Array.from({ length: Math.max(0, iv.segs | 0) }, (_, k) => `${iv.id}-s${k + 1}`);
+const sim = () => {
+  const e = S.esc; if (!e.inited) return { init: null };
+  const init = E.initRaise({ signer: e.signer, config: e.config, mint: e.mint, wallets: e.wallets, now: e.initNow });
+  if (!init.ok) return { init, st: null, calls: [] };
+  let st = init.value; const calls = [];
+  for (const entry of e.log) { if (!entry.ok) continue; calls.push(...E.expandCrank(st, entry.call)); const r = E.applyCall(st, entry.call); if (r.ok) st = r.value; }
+  return { init, st, calls, chainInit: { signer: e.signer, config: e.config, mint: e.mint, now: e.initNow } };
+};
+const tampered = snap => {
+  const t = S.p6.tamper, o = { ...snap };
+  if (t.vault !== '' && t.vault != null && !isNaN(t.vault)) o.vault = Number(t.vault);
+  if (t.status) o.status = t.status;
+  if (t.authority === 'revoked') o.mint_authority = null; else if (t.authority === 'held') o.mint_authority = S.esc.config.program_address;
+  return o;
+};
+const context = () => {
+  const jev = {};
+  for (const [name, v] of Object.entries(S.jev.validations)) { const t = J.task(name); if (t) jev[name] = { ...J.validateTask(t, J.generateGold(t, v.params), { signer: v.signer }).value, record: v }; }
+  const f = S.label.frozen, frozen = f ? { template: f.template, hash: L.templateHash(f.template), signer: f.signer, at: f.at, tz: f.tz } : null;
+  const s = sim(), chain = s.st ? { init: s.chainInit, calls: s.calls, snapshot: tampered(P.snapshotOf(s.st)) } : null;
+  return { jev, frozen, sim: s, chain };
+};
+const evidence = n => {
+  const p = S['p' + n];
+  if (n === 1) return { ...p, codebook: p1Codebook(p), blockers: p.blockers.map(b => b.text), interviews: p.interviews.map(i => ({ contact: i.contact, segments: segsOf(i) })) };
+  if (n === 6) { const b = { register: {}, committed: {}, refunded: {} }; for (const r of p.books.rows) for (const k of ['register', 'committed', 'refunded']) if (!RR.isBlank(r.who) && Number(r[k])) b[k][r.who.trim()] = Number(r[k]); return { ...p, books: { ...b, signer: p.books.signer } }; }
+  return p;
+};
+const status = n => S.gates[n] ? 'cleared' : P.PHASES[n].after.every(a => S.gates[a]) ? 'open' : 'locked';
+const report = (n, c) => { if (S.gates[n] && S.gates[n].criteria) return { criteria: S.gates[n].criteria }; const r = P.PHASES[n].evaluate(evidence(n), c); return Array.isArray(r) ? { criteria: r } : { criteria: [], blocked: r.blocked }; };
+
+// ui views: form helpers, pipeline timetable, phase pages with evidence editors and gates.
+const idOf = p => 'f-' + p.replace(/[^a-zA-Z0-9]/g, '-');
+const get = p => p.split('.').reduce((o, k) => (o == null ? o : o[k]), S);
+const attrs = o => Object.entries(o).filter(([, v]) => v !== undefined && v !== false && v !== null).map(([k, v]) => (v === true ? k : `${k}="${esc(v)}"`)).join(' ');
+const inp = (path, o = {}) => { const v = get(path); return `<input ${attrs({ id: idOf(path), 'data-k': path, 'data-t': o.t || (o.type === 'number' ? 'int' : 'str'), type: o.type || 'text', value: v ?? '', placeholder: o.ph, step: o.step, min: o.min, max: o.max, class: o.cls, 'aria-label': o.aria, spellcheck: o.mono ? 'false' : undefined })}>`; };
+const sel = (path, options, o = {}) => { const v = get(path); return `<select ${attrs({ id: idOf(path), 'data-k': path, 'data-t': o.t || 'str', class: o.cls, 'aria-label': o.aria })}>${options.map(([val, lab]) => `<option value="${esc(val)}"${String(val) === String(v) ? ' selected' : ''}>${esc(lab)}</option>`).join('')}</select>`; };
+const chk = (path, o = {}) => `<input ${attrs({ id: idOf(path), 'data-k': path, 'data-t': 'bool', type: 'checkbox', checked: !!get(path), 'aria-label': o.aria })}>`;
+const fl = (label, control, cls = '') => `<label class="fl ${cls}"><span>${esc(label)}</span>${control}</label>`;
+const errs = ps => (ps.length ? `<p class="err">${ps.map(esc).join('; ')}</p>` : '');
+const mark = met => `<i class="mk ${met ? 'met' : 'unmet'}" aria-label="${met ? 'met' : 'not met'}"></i>`;
+const sec = (title, note, body, cls = '') => `<section class="sec ${cls}"><div class="sec-h"><h2>${esc(title)}</h2>${note ? `<p>${note}</p>` : ''}</div><div class="sec-b">${body}</div></section>`;
+const TZS = [['+00:00', 'UTC'], ['+01:00', 'UTC+01:00'], ['-05:00', 'UTC−05:00'], ['', 'No time zone']];
+const GROUPS = Object.keys(P.GROUPS).map(k => [k, P.GROUP_SHORT[k]]);
+const RUNGS = J.RUNGS.map(([n, name]) => [n, `${n} ${name}`]);
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const listText = ns => (ns.length < 2 ? ns.join('') : ns.slice(0, -1).join(', ') + ' and ' + ns[ns.length - 1]);
+
+// table editor: rows at path, cols [{k,label,type,opts,t,cls,mono,show}], one problems row under each invalid row
+const table = (path, cols, o = {}) => {
+  const rows = get(path) || [];
+  const cell = (rp, c, r, i) => {
+    if (c.type === 'ro') return c.ro(r, i);
+    if (c.show && !c.show(r)) return '<span class="na">–</span>';
+    const p = `${rp}.${c.k}`;
+    if (c.type === 'select') return sel(p, typeof c.opts === 'function' ? c.opts(r) : c.opts, { t: c.t, aria: c.label });
+    if (c.type === 'check') return chk(p, { aria: c.label });
+    return inp(p, { type: c.type || 'text', t: c.t, step: c.step, min: c.min, cls: c.mono ? 'mono' : undefined, aria: c.label, mono: c.mono });
+  };
+  const body = rows.map((r, i) => { const rp = `${path}.${i}`, ps = o.problems ? o.problems(r, i) : [];
+    return `<tr class="${ps.length ? 'bad' : ''}">${cols.map(c => `<td class="${c.cls || ''}" data-l="${esc(c.label)}">${cell(rp, c, r, i)}</td>`).join('')}${o.fixed ? '' : `<td class="del"><button class="x" data-a="del" data-p="${path}" data-i="${i}" aria-label="Remove row">×</button></td>`}</tr>${ps.length ? `<tr class="errrow"><td colspan="${cols.length + 1}">${ps.map(esc).join('; ')}</td></tr>` : ''}`; }).join('');
+  return `<div class="scroll tbl ${o.cls || ''}"><table class="${o.stack === false ? '' : 'stack'}"><thead><tr>${cols.map(c => `<th class="${c.cls || ''}">${esc(c.label)}</th>`).join('')}${o.fixed ? '' : '<th class="del"></th>'}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length + 1}" class="empty">${esc(o.empty || 'Nothing recorded yet.')}</td></tr>`}</tbody></table></div>${o.add ? `<button class="btn ghost sm" data-a="add" data-p="${path}" data-new="${o.add}">${esc(o.addLabel || 'Add row')}</button>` : ''}`;
+};
+const record = (path, newKey, addLabel, emptyText, fields, problems) => {
+  const v = get(path);
+  if (!v) return `<div class="rec empty"><p>${esc(emptyText)}</p><button class="btn ghost sm" data-a="rec" data-p="${path}" data-new="${newKey}">${esc(addLabel)}</button></div>`;
+  return `<div class="rec"><div class="fields">${fields}</div>${errs(problems)}<button class="lnk" data-a="unrec" data-p="${path}">Remove</button></div>`;
+};
+
+// ---------- pipeline
+const finding = () => {
+  const cleared = P.PHASES.filter(p => status(p.number) === 'cleared').map(p => p.number), open = P.PHASES.filter(p => status(p.number) === 'open').map(p => p.number);
+  if (cleared.length === 7) return 'All seven gates cleared';
+  const a = cleared.length ? `Gate${cleared.length > 1 ? 's' : ''} ${listText(cleared)} cleared` : 'No gate cleared yet';
+  return `${a}; gate${open.length > 1 ? 's' : ''} ${listText(open)} ${open.length > 1 ? 'are' : 'is'} open`;
+};
+const viewPipeline = c => {
+  const reps = P.PHASES.map(p => report(p.number, c)), all = reps.flatMap(r => r.criteria), met = all.filter(x => x.met).length;
+  const rows = P.PHASES.map((p, i) => { const st = status(p.number), r = reps[i], m = r.criteria.filter(x => x.met).length;
+    return `<a class="prow s-${st}" href="#phase-${p.number}"><span class="num">${p.number}</span><div class="pt"><h3>${esc(p.name)}</h3><p>${esc(p.goal)}</p><p class="meta">${esc(p.when)}${p.after.length ? ` · after gate ${listText(p.after)}` : ''} · ${st === 'cleared' ? 'cleared by ' + esc(S.gates[p.number].signer) : st === 'open' ? 'open' : 'locked'}</p></div>
+      <ul class="crit">${r.blocked ? `<li class="unmet">${mark(false)}<span>${esc(r.blocked.join('; '))}</span></li>` : r.criteria.map(x => `<li>${mark(x.met)}<span>${esc(x.criterion)}</span></li>`).join('')}<li class="tally">${m} of ${r.criteria.length || '–'} met</li></ul></a>`; }).join('');
+  return `<section class="band top"><div class="wrap"><h1>${esc(finding())}</h1><p class="lede">${met} of ${all.length} gate criteria met across seven phases. A gate clears only when every criterion holds and a named person signs, and a phase can only start once the gates it builds on are cleared.</p>
+    <div class="fig tt"><svg id="tt" role="img" aria-label="Timetable of the seven phases by week"></svg></div>
+    <p class="key"><span><i class="sw cleared"></i>Cleared</span><span><i class="sw open"></i>Open</span><span><i class="sw locked"></i>Locked until its gates clear</span><span class="note">Sample data: a fictional company, no real money.</span></p></div></section>
+  <section class="band"><div class="wrap">${rows}</div></section>
+  <section class="band zone"><div class="wrap walk"><div><h2>Walk the sample through every gate</h2><p>Fills each phase with evidence that passes, then clears gates 0 to 6 in order, each signed by the name below. Reset puts the mid-project sample back.</p></div>
+    <div class="row">${fl('Signed by', inp('ui.signer'))}<button class="btn red" data-a="walk">Clear every gate</button><button class="btn ghost" data-a="reset">Reset sample</button></div>${msgBox('walk')}</div></section>`;
+};
+const drawTT = svg => {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const narrow = W < 560, left = narrow ? 44 : Math.min(340, Math.max(300, W * 0.27)), right = narrow ? 34 : 56, top = 30, rowH = (H - top - 6) / 7;
+  const x = w => left + ((w + 1) / 49) * (W - left - right);
+  const ticks = [0, 8, 16, 24, 32, 40, 48].map(t => `<line x1="${x(t)}" x2="${x(t)}" y1="${top - 6}" y2="${H}" class="gl"/><text x="${x(t)}" y="${top - 12}" class="tk" text-anchor="middle">${narrow ? t : 'Week ' + t}</text>`).join('');
+  const rows = P.PHASES.map((p, i) => { const st = status(p.number), y = top + i * rowH, cy = y + rowH / 2, x0 = x(p.weeks[0]), x1 = Math.max(x(p.weeks[1]), x0 + 8), r = report(p.number, CTX), m = r.criteria.filter(q => q.met).length;
+    return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" class="rl"/><text x="0" y="${cy + rowH * 0.3}" class="nm s-${st}" style="font-size:${Math.min(rowH * 0.86, 46)}px">${p.number}</text>
+      ${narrow ? '' : `<text x="58" y="${cy - 3}" class="pn">${esc(p.name)}</text><text x="58" y="${cy + 15}" class="pw">${esc(p.when)}</text>`}
+      <rect x="${x0}" y="${cy - rowH * 0.22}" width="${x1 - x0}" height="${rowH * 0.44}" class="bar s-${st}"/><text x="${x1 + 6}" y="${cy + 5}" class="bt">${r.blocked ? '–' : `${m}/${r.criteria.length}`}</text>`; }).join('');
+  svg.innerHTML = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="ht"/></pattern></defs>${ticks}${rows}`;
+};
+
+// ---------- phase pages
+const msgBox = key => { const m = S.ui.msg[key]; return m ? `<div class="msg ${m.ok ? 'ok' : 'no'}"><b>${m.ok ? 'Ok' : 'Err'}</b><ul>${m.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''; };
+const gatePanel = (n, c) => {
+  const st = status(n), r = report(n, c), g = S.gates[n], ph = P.PHASES[n];
+  const crit = r.blocked ? `<li class="unmet">${mark(false)}<div><b>Evidence cannot be assembled</b><span>${esc(r.blocked.join('; '))}</span></div></li>` : r.criteria.map(x => `<li class="${x.met ? 'met' : 'unmet'}">${mark(x.met)}<div><b>${esc(x.criterion)}</b><span>${esc(x.detail)}</span></div></li>`).join('');
+  const foot = st === 'cleared' ? `<div class="gate-done"><p>Gate ${n} cleared by <b>${esc(g.signer)}</b>, ${esc(fmtAt(g.at, g.tz))}. The report above is the one it was cleared on; the evidence is frozen with it.</p><button class="btn ghost sm" data-a="reopen" data-n="${n}">Reopen gate ${n}</button></div>`
+    : `<div class="clear"><div class="row">${fl('Signed by', inp('ui.signer'))}${fl('Time zone', sel('ui.tz', TZS))}<button class="btn ${st === 'open' ? 'red' : ''}" data-a="clear" data-n="${n}">Clear gate ${n}</button><button class="btn ghost" data-a="fill" data-n="${n}">Fill passing sample</button></div>
+      ${st === 'locked' ? `<p class="note">Phase ${n} can only be built once gate${ph.after.length > 1 ? 's' : ''} ${listText(ph.after)} ${ph.after.length > 1 ? 'are' : 'is'} cleared. You can still prepare its evidence.</p>` : ''}${msgBox(n)}</div>`;
+  const m = r.criteria.filter(x => x.met).length;
+  return `<div class="gate s-${st}"><div class="gate-h"><h2>Gate ${n}</h2><span>${r.blocked ? 'blocked' : `${m} of ${r.criteria.length} criteria met`}</span></div><ul class="crit big">${crit}</ul>${foot}</div>`;
+};
+const tasksBlock = ph => { const by = Object.keys(P.OWNERS).map(o => [o, ph.tasks.filter(t => t[0] === o)]).filter(([, ts]) => ts.length);
+  const head = { LLM: 'The LLM writes', JEV: 'Jev classifies', CODE: 'Code handles anything with one right answer', HUMANS: 'Humans sign' };
+  return `<div class="owners">${by.map(([o, ts]) => `<div><h3>${head[o]}</h3><ol>${ts.map(t => `<li>${esc(t[1])}</li>`).join('')}</ol></div>`).join('')}</div>`; };
+const viewPhase = (n, c) => {
+  const ph = P.PHASES[n], st = status(n), body = [ev0, ev1, ev2, ev3, ev4, ev5, ev6][n](c);
+  return `<section class="band top"><div class="wrap ph"><div class="ph-num s-${st}" aria-hidden="true">${n}</div><div class="ph-main">
+    <h1>${esc(ph.name)}</h1><p class="lede">${esc(ph.goal)}</p><p class="meta">${esc(ph.when)} · ${ph.after.length ? `builds on gate ${listText(ph.after)}` : 'the first phase'} · ${st}</p>${gatePanel(n, c)}</div></div></section>
+  <section class="band"><div class="wrap">${st === 'cleared' ? '<p class="note frozen">Evidence is frozen with the cleared gate. Reopen the gate to change it.</p>' : ''}<fieldset class="ev"${st === 'cleared' ? ' disabled' : ''}>${body}</fieldset>
+  ${sec('Who does what', 'From the phase definition: four owners, each with their own kind of work.', tasksBlock(ph))}</div></section>`;
+};
+const demoTable = path => table(path, [{ k: 'instr', label: 'Escrow instruction', type: 'ro', ro: r => `<code>${esc(r.instr)}</code>` }, { k: 'sig', label: 'Devnet signature', mono: true, cls: 'wide' }, { k: 'confirmed', label: 'Confirmed', type: 'check', cls: 'c' }],
+  { fixed: true, problems: r => RR.signatureProblems(r.sig) });
+
+const ev0 = () => {
+  const p = S.p0, a = p.agreed, rowPs = p.hyps.map(P.hypProblems), lp = P.ledgerProblems(p.hyps);
+  const ledger = a ? `<p class="okline">${mark(true)} Agreed: ${plural(a.hyps.length, 'hypothesis', 'hypotheses')}, signed off by <b>${esc(a.signer)}</b>, ${esc(fmtAt(a.at, a.tz))}.</p>
+      <div class="scroll tbl"><table class="stack"><thead><tr><th>Hypothesis</th><th>Kill metric</th><th class="n">Kill if</th><th class="n">By week</th></tr></thead><tbody>${a.hyps.map(h => `<tr><td data-l="Hypothesis">${esc(h.statement)}</td><td data-l="Kill metric">${esc(h.measure)}</td><td class="n" data-l="Kill if">${h.killIf} ${esc(h.threshold)}</td><td class="n" data-l="By week">${esc(h.week)}</td></tr>`).join('')}</tbody></table></div>
+      <button class="btn ghost sm" data-a="unagree">Withdraw agreement to edit</button>`
+    : table('p0.hyps', [{ k: 'statement', label: 'Hypothesis', cls: 'wide' }, { k: 'measure', label: 'Kill metric' }, { k: 'killIf', label: 'Kill if', type: 'select', opts: [['below', 'below'], ['above', 'above']] }, { k: 'threshold', label: 'Threshold', type: 'number', t: 'num', cls: 'n' }, { k: 'week', label: 'By week', type: 'number', cls: 'n' }],
+        { add: 'hyp', addLabel: 'Add hypothesis', problems: (r, i) => rowPs[i] }) + errs(lp) + `<div class="row">${fl('Agreed by', inp('ui.signer'))}<button class="btn" data-a="agree">Agree ledger</button></div>${msgBox('agree')}`;
+  return sec('Hypotheses ledger', `At least ${P.MIN_HYPOTHESES} distinct hypotheses, each with a kill metric, agreed by a named person.`, ledger)
+    + sec('Discovery conversations', `At least ${P.MIN_BOOKED} distinct contacts booked. The same contact twice counts once.`, table('p0.bookings', [{ k: 'contact', label: 'Contact', cls: 'wide' }, { k: 'group', label: 'Group', type: 'select', opts: GROUPS }, { k: 'date', label: 'Scheduled for', type: 'date' }], { add: 'booking', addLabel: 'Book a conversation', problems: P.bookingProblems }))
+    + sec('Devnet prototype', 'Each escrow instruction needs a base58 signature that devnet has confirmed.', demoTable('p0.demo'));
+};
+
+const ev1 = c => {
+  const p = S.p1, qs = p1Codebook(p), codes = new Set(p.codes), v = c.jev['evidence-ladder'];
+  const full = iv => segsOf(iv).every(s => qs.every(q => codes.has(s + '|' + q))), nFull = p.interviews.filter(full).length;
+  const counts = Object.fromEntries(Object.keys(P.GROUPS).map(g => [g, RR.countDistinct(p.contacts.filter(x => x.group === g && !RR.isBlank(x.name)).map(x => x.name))]));
+  const targets = `<div class="targets">${P.TARGETS.map(([g, lo, hi]) => { const n = counts[g], sc = 22, ok = n >= lo;
+    return `<div class="tg"><span class="tl">${esc(P.GROUP_SHORT[g])}</span><div class="track"><i class="range" style="left:${lo / sc * 100}%;width:${(hi - lo) / sc * 100}%"></i><i class="val ${ok ? '' : 'short'}" style="width:${Math.min(n, sc) / sc * 100}%"></i></div><span class="tv">${n} <small>of ${lo}–${hi}</small></span></div>`; }).join('')}</div>`;
+  const grid = `<div class="scroll tbl grid"><table><thead><tr><th>Interview</th><th class="n">Segments</th><th>Codes: ${esc(qs.join(' · ') || 'no questions')}</th><th>Status</th><th></th></tr></thead><tbody>${p.interviews.map((iv, i) => { const segs = segsOf(iv), done = segs.reduce((a, s) => a + qs.filter(q => codes.has(s + '|' + q)).length, 0), tot = segs.length * qs.length, ps = P.interviewProblems({ contact: iv.contact, segments: segs });
+    return `<tr><td>${inp(`p1.interviews.${i}.contact`, { aria: 'Interview contact' })}</td><td class="n">${inp(`p1.interviews.${i}.segs`, { type: 'number', min: 0, aria: 'Segments' })}</td><td class="cells">${segs.map(s => `<span class="seg">${qs.map(q => `<button class="cell${codes.has(s + '|' + q) ? ' on' : ''}" data-a="code" data-c="${esc(s + '|' + q)}" title="${esc(s)} · ${esc(q)}" aria-label="${esc(s)} ${esc(q)}${codes.has(s + '|' + q) ? ' coded' : ''}"></button>`).join('')}</span>`).join('')}</td>
+      <td class="st">${ps.length ? `<span class="errt">${esc(ps[0])}</span>` : full(iv) ? `${mark(true)} coded` : `${done} of ${tot}`}</td><td class="del"><button class="lnk" data-a="codeRow" data-i="${i}">Code all</button> <button class="x" data-a="del" data-p="p1.interviews" data-i="${i}" aria-label="Remove interview">×</button></td></tr>`; }).join('')}</tbody></table></div>`;
+  const kill = P.evaluateKill(evidence(1), c), words = { continue: 'Continue', pending: 'Pending', undersampled: 'Undersampled', pivot: 'Pivot' };
+  return sec('Contacts', 'Firms count only with an FCA reference number that a person has checked. Two people at one firm count as one firm.',
+      table('p1.contacts', [{ k: 'name', label: 'Name', cls: 'wide' }, { k: 'group', label: 'Group', type: 'select', opts: GROUPS }, { k: 'frn', label: 'FRN', cls: 'n' }, { k: 'checkedBy', label: 'FRN checked by' }], { add: 'contact', addLabel: 'Add contact', problems: P.contactProblems })
+      + `<h3 class="sub">Interview targets by group</h3>${targets}`)
+    + sec('Coded interviews', `${nFull} of ${p.interviews.length} interviews fully coded; the gate needs ${P.MIN_CODED}. Every segment needs a decision on every codebook question. Click a square to code it by hand.`,
+      `<div class="row">${fl('Codebook questions, comma separated', inp('p1.codebookRaw'), 'grow')}<button class="btn ghost sm" data-a="add" data-p="p1.interviews" data-new="interview">Add interview</button><button class="btn ghost sm" data-a="codeAll">Code every open segment</button></div>${errs(RR.failed(RR.C(qs.length > 0, 'a codebook needs at least one question'), RR.C(new Set(qs).size === qs.length, 'codebook questions must be distinct')))}${grid}`)
+    + sec('Pain rankings', `Authorised firms that rank this pain in their top ${P.PAIN_TOP}. The gate needs ${P.MIN_PAIN_FIRMS}.`, table('p1.rankings', [{ k: 'contact', label: 'Contact', cls: 'wide' }, { k: 'rank', label: 'Rank', type: 'number', cls: 'n' }], { add: 'ranking', addLabel: 'Add ranking', problems: P.rankingProblems }))
+    + sec('Evidence ladder', `Jev may place a contact up to rung 3 once its evidence-ladder task is validated (${v ? 'signed off by ' + esc(v.record.signer) : '<a href="#jev">not validated</a>'}). Rung ${P.HUMAN_FROM} and above counts only once a person confirms it.`,
+      table('p1.ladder', [{ k: 'contact', label: 'Contact', cls: 'wide' }, { k: 'rung', label: 'Rung', type: 'select', opts: RUNGS, t: 'int' }, { k: 'by', label: 'Decided by', type: 'select', opts: [['human', 'A person'], ['jev', 'Jev']] }, { k: 'signer', label: 'Person', show: r => r.by === 'human' }],
+        { add: 'ladder', addLabel: 'Score a contact', problems: r => P.ladderProblems(r, v) }))
+    + sec('Fatal legal blockers', 'Any blocker recorded here fails the gate.', table('p1.blockers', [{ k: 'text', label: 'Blocker', cls: 'wide' }], { add: 'blocker', addLabel: 'Record a blocker', empty: 'None recorded.' }))
+    + sec('Kill test', `Kill if fewer than ${P.KILL.threshold} operators reach rung 3 by week ${P.KILL.week}, provided at least ${P.MIN_OPERATORS} operators were engaged.`,
+      `<div class="kill k-${kill.outcome}"><div class="kv"><span class="big">${words[kill.outcome]}</span><span>outcome at week ${esc(p.week)}</span></div><dl><div><dt>Operators engaged</dt><dd>${kill.engaged}</dd></div><div><dt>At rung 3 or above</dt><dd>${kill.atRung3}</dd></div><div><dt>Week</dt><dd>${inp('p1.week', { type: 'number', min: 0, aria: 'Week' })}</dd></div></dl></div>
+      ${kill.outcome === 'pivot' ? `<h3 class="sub">Pivot options</h3><ol>${P.PIVOTS.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}`);
+};
+
+const ev2 = () => {
+  const p = S.p2, o = p.offer, earlier = o.earlier.map(e => ({ firstMade: e.firstMade, closed: e.closed, pence: Math.round(Number(e.pounds) * 100) }));
+  const pence = Math.round(Number(o.pounds) * 100), ok = RR.isDate(o.firstMade) && Number.isFinite(pence), res = ok ? P.smallOffer(pence, o.firstMade, earlier) : null, gbp = x => '£' + (x / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 });
+  const calc = `<div class="calc"><div class="fields">${fl('Maximum consideration, £', inp('p2.offer.pounds', { type: 'number', t: 'num', min: 0 }))}${fl('Offer first made', inp('p2.offer.firstMade', { type: 'date' }))}</div>
+    ${res ? `<div class="res ${res.applies ? 'yes' : 'no'}"><span class="big">${res.applies ? 'Applies' : 'Does not apply'}</span><div class="track"><i class="val" style="width:${Math.min(res.total / P.SMALL_OFFER_LIMIT, 1) * 100}%"></i></div><p>${gbp(res.total)} counted against the £5,000,000 limit, looking back from ${res.start} to ${esc(o.firstMade)}. ${plural(res.counted.length, 'earlier offer')} open in that window.</p></div>` : '<p class="err">Enter an amount and a date.</p>'}
+    <h3 class="sub">Earlier small offers</h3>${table('p2.offer.earlier', [{ k: 'firstMade', label: 'First made', type: 'date' }, { k: 'closed', label: 'Closed', type: 'date' }, { k: 'pounds', label: 'Maximum, £', type: 'number', t: 'num', cls: 'n' }, { k: 'in', label: 'Counted', type: 'ro', ro: (r, i) => (res && res.counted.includes(earlier[i]) ? mark(true) + ' yes' : 'no') }],
+      { add: 'earlier', addLabel: 'Add earlier offer', problems: (r, i) => P.earlierProblems(earlier[i]) })}</div>`;
+  return sec('Counsel memo', "The memo has to answer the vendor question in the team's favour.", record('p2.memo', 'memo', 'Record counsel memo', 'No counsel memo yet.',
+      fl('Counsel', inp('p2.memo.counsel')) + fl('Issued on', inp('p2.memo.issuedOn', { type: 'date' })) + fl('SHA-256 of the memo', inp('p2.memo.sha', { cls: 'mono', mono: true }), 'span2') + fl('Vendor view', sel('p2.memo.view', Object.entries(P.VENDOR_VIEWS)), 'span2'), p.memo ? P.memoProblems(p.memo) : []))
+    + sec('Settlement rail', 'The stablecoin decision, made and signed by a person.', record('p2.settlement', 'settlement', 'Record the decision', 'No decision yet.',
+      fl('Rail', sel('p2.settlement.rail', Object.entries(P.RAILS)), 'span2') + fl('Decided by', inp('p2.settlement.signer')), p.settlement ? RR.signOffProblems(p.settlement.signer, '+00:00') : []))
+    + sec('£5m small-offer exception', 'Rules handle the numeric limits. Earlier small offers count if they were open at any point in the 12 months before this one was first made.', calc)
+    + sec('Regulatory map', 'Areas the regulatory map has to cover.', `<ol class="cols">${P.REG_AREAS.map(a => `<li>${esc(a[0].toUpperCase() + a.slice(1))}</li>`).join('')}</ol>`);
+};
+
+const ev3 = c => {
+  const p = S.p3, f = c.frozen, comp = P.comprehension(p.answers, f), keys = (f ? f.template : S.label.draft).items.map(i => i.key);
+  const hashes = [...new Set([...(f ? [f.hash] : []), ...p.answers.map(a => a.hash)])].filter(Boolean);
+  const hashLabel = h => (f && h === f.hash ? `Frozen v${f.template.version} · ${h.slice(0, 8)}` : h === V2_HASH ? `Draft v0.2 · ${h.slice(0, 8)}` : `Other · ${h.slice(0, 8)}`);
+  const meter = `<div class="meter"><div class="mrow"><span>Correct on core items, round ${P.GATE_ROUND}</span><div class="track"><i class="val ${comp.share >= P.CORE_BAR ? '' : 'short'}" style="width:${comp.share * 100}%"></i><i class="bar70" style="left:${P.CORE_BAR * 100}%"></i></div><b>${RR.pct0(comp.share)}</b></div>
+    <div class="mrow"><span>Participants</span><div class="track"><i class="val ${comp.participants >= P.MIN_ROUND_PARTICIPANTS ? '' : 'short'}" style="width:${Math.min(comp.participants / 12, 1) * 100}%"></i><i class="bar70" style="left:${P.MIN_ROUND_PARTICIPANTS / 12 * 100}%"></i></div><b>${comp.participants}</b></div>
+    <p class="note">${comp.n} answers count: round ${P.GATE_ROUND}, core items, against the frozen label's hash. ${p.answers.length - comp.n} others are kept but do not count.</p></div>`;
+  return sec('Compliance walkthrough', "A partner's compliance officer has to walk through the devnet demo.", record('p3.walkthrough', 'walkthrough', 'Record the walkthrough', 'No walkthrough recorded.',
+      fl('Compliance officer', inp('p3.walkthrough.officer')) + fl('Firm FRN', inp('p3.walkthrough.frn')) + fl('Held on', inp('p3.walkthrough.heldOn', { type: 'date' })) + fl('Recorded by', inp('p3.walkthrough.recordedBy')), p.walkthrough ? P.walkthroughProblems(p.walkthrough) : []))
+    + sec('Devnet flow', 'Every escrow instruction confirmed on devnet, end to end.', demoTable('p3.demo'))
+    + sec('Label comprehension', f ? `Answers are pinned to the label's hash. The frozen label is v${esc(f.template.version)}, <code>${f.hash.slice(0, 16)}…</code>, signed by ${esc(f.signer)}. <a href="#label">Open the label</a>.` : 'The label wording is not frozen yet. <a href="#label">Freeze it on the label page.</a>',
+      meter + table('p3.answers', [{ k: 'round', label: 'Round', type: 'number', cls: 'n' }, { k: 'participant', label: 'Participant' }, { k: 'item', label: 'Label item', type: 'select', opts: r => [...new Set([...keys, r.item])].map(k => [k, k]) },
+        { k: 'hash', label: 'Template', type: 'select', opts: r => [...new Set([...hashes, r.hash])].map(h => [h, h ? hashLabel(h) : 'none']) }, { k: 'score', label: 'Score', type: 'select', opts: [['correct', 'Correct'], ['wrong', 'Wrong'], ['', 'Unscored']] }],
+        { add: 'answer', addLabel: 'Add answer', problems: P.answerProblems, cls: 'tall' }));
+};
+
+const ev4 = () => {
+  const p = S.p4, i = p.issuer;
+  const dd = i ? `<h3 class="sub">Due diligence</h3>` + record('p4.issuer.dd', 'dd', 'Record due diligence', 'Due diligence not done.',
+      fl('Firm FRN', inp('p4.issuer.dd.frn')) + fl('Outcome', sel('p4.issuer.dd.outcome', [['passed', 'Passed'], ['failed', 'Failed']])) + fl('Completed on', inp('p4.issuer.dd.completedOn', { type: 'date' })) + fl('Signed by', inp('p4.issuer.dd.signedBy')) + fl('Report SHA-256', inp('p4.issuer.dd.sha', { cls: 'mono', mono: true }), 'span2'), i.dd ? P.ddProblems(i.dd) : []) : '';
+  return sec('Letters of intent', `At least ${P.MIN_LOIS} authorised firms. Two letters from one firm count once.`, table('p4.lois', [{ k: 'frn', label: 'Firm FRN', cls: 'n' }, { k: 'signatory', label: 'Signatory' }, { k: 'signedOn', label: 'Signed on', type: 'date' }, { k: 'sha', label: 'SHA-256', mono: true, cls: 'wide' }], { add: 'loi', addLabel: 'Add a signed LOI', problems: P.loiProblems }))
+    + sec('Pilot partner', 'One firm, which must have signed an LOI, with a named compliance owner.', record('p4.partner', 'partner', 'Name the partner', 'No pilot partner yet.', fl('Firm FRN', inp('p4.partner.frn')) + fl('Compliance owner', inp('p4.partner.owner')), p.partner ? P.partnerProblems(p.partner) : []))
+    + sec('Pilot issuer', "One UK company that passes the partner's own due diligence.", record('p4.issuer', 'issuer', 'Name the issuer', 'No pilot issuer yet.', fl('Company', inp('p4.issuer.name')) + fl('Company number', inp('p4.issuer.number')), i ? P.issuerProblems(i) : []) + dd)
+    + sec('Pilot design document', 'Topics the design document has to settle.', `<ol class="cols">${P.DESIGN_TOPICS.map(t => `<li>${esc(t[0].toUpperCase() + t.slice(1))}</li>`).join('')}</ol>`);
+};
+
+const ev5 = () => {
+  const p = S.p5, rp = P.revisionProblems(p.release), on = p.campaigns.filter(x => !P.campaignProblems(x).length && x.rev === p.release), hours = RR.sum(on.map(x => (RR.ms(x.end, x.tz) - RR.ms(x.start, x.tz)) / 3600000));
+  const sevs = J.SEVERITIES.map(s => [s, s[0].toUpperCase() + s.slice(1)]), a = p.approval;
+  return sec('Release', 'Fuzzing counts only on this exact revision.', fl('Release commit', inp('p5.release', { cls: 'mono', mono: true }), 'span2') + errs(rp))
+    + sec('Hardening sequence', 'The order the work runs in.', `<ol class="steps">${P.HARDENING.map((s, i) => `<li><label>${chk(`p5.steps.${i}`, { aria: s })}<span>${esc(s)}</span></label></li>`).join('')}</ol>`)
+    + sec('Audit findings', 'Open critical or high findings block the gate. A dismissal needs a reason and a person.', table('p5.findings', [{ k: 'ref', label: 'Ref', cls: 'n' }, { k: 'title', label: 'Finding', cls: 'wide' }, { k: 'severity', label: 'Severity', type: 'select', opts: sevs }, { k: 'decidedBy', label: 'Severity by' },
+      { k: 'resolution', label: 'Resolution', type: 'select', opts: [['open', 'Open'], ['fixed', 'Fixed'], ['dismissed', 'Dismissed']] }, { k: 'fixRev', label: 'Fix commit', mono: true, show: r => r.resolution === 'fixed' }, { k: 'reason', label: 'Reason', show: r => r.resolution === 'dismissed' }, { k: 'signer', label: 'Signed off by', show: r => r.resolution !== 'open' }],
+      { add: 'finding', addLabel: 'Add finding', problems: P.findingProblems }), 'full')
+    + sec('Fuzz campaigns', `${RR.fixed(hours, 1)} hours with ${RR.sum(on.map(x => x.failures))} invariant failures on the release; the gate needs ${P.MIN_FUZZ_H} hours and none.`, table('p5.campaigns', [{ k: 'rev', label: 'Commit', mono: true, cls: 'wide' }, { k: 'start', label: 'Started', type: 'datetime-local' }, { k: 'end', label: 'Ended', type: 'datetime-local' }, { k: 'tz', label: 'Time zone', type: 'select', opts: TZS }, { k: 'failures', label: 'Failures', type: 'number', cls: 'n' },
+      { k: 'h', label: 'Hours', type: 'ro', cls: 'n', ro: r => { const h = (RR.ms(r.end, r.tz) - RR.ms(r.start, r.tz)) / 3600000; return Number.isFinite(h) ? RR.fixed(h, 1) + (r.rev === p.release ? '' : ' <small>other commit</small>') : '–'; } }],
+      { add: 'campaign', addLabel: 'Add campaign', problems: P.campaignProblems }), 'full')
+    + sec('Key ceremony', 'Hardware wallets, distinct signers, a threshold of at least 2.', record('p5.ceremony', 'ceremony', 'Record the ceremony', 'No ceremony recorded.',
+      fl('Held on', inp('p5.ceremony.heldOn', { type: 'date' })) + fl('Threshold', inp('p5.ceremony.threshold', { type: 'number', min: 0 })) + fl('Signers, comma separated', inp('p5.ceremony.signers'), 'span2') + fl('Record SHA-256', inp('p5.ceremony.sha', { cls: 'mono', mono: true }), 'span2') + fl('Witnessed by', inp('p5.ceremony.witness')), p.ceremony ? P.ceremonyProblems(p.ceremony) : []))
+    + sec('Runbook sign-off', "The partner's signatory approves every runbook by hash.", record('p5.approval', 'approval', 'Record the approval', 'No partner sign-off yet.',
+      fl('Partner FRN', inp('p5.approval.frn')) + fl('Approved by', inp('p5.approval.approvedBy')) + fl('Approved on', inp('p5.approval.approvedOn', { type: 'date' })) + `<div class="span2">${a ? table('p5.approval.runbooks', [{ k: 'name', label: 'Runbook' }, { k: 'sha', label: 'SHA-256', mono: true, cls: 'wide' }], { add: 'runbook', addLabel: 'Add runbook' }) : ''}</div>`, a ? P.approvalProblems(a) : []));
+};
+
+const ev6 = c => {
+  const p = S.p6, ch = c.chain, model = ch ? E.replay(ch.init, ch.calls) : null, ps = ch ? P.asCodedProblems(model, ch.snapshot) : [];
+  const books = evidence(6).books, rp = ch ? P.reconciliationProblems(ch.snapshot, books) : [];
+  const q = [...p.messages].map((m, i) => ({ m, i })).sort((a, b) => P.readingPriority(b.m) - P.readingPriority(a.m));
+  const chainBox = ch ? `<dl class="facts"><div><dt>Status</dt><dd>${ch.snapshot.status}</dd></div><div><dt>Transactions</dt><dd>${ch.calls.length}</dd></div><div><dt>Vault</dt><dd>${ch.snapshot.vault}</dd></div><div><dt>Share supply</dt><dd>${ch.snapshot.mint_supply}</dd></div><div><dt>Mint authority</dt><dd>${ch.snapshot.mint_authority === null ? 'revoked' : 'held'}</dd></div></dl>
+      <p>${ps.length ? '' : mark(true) + ' '}Replayed through the escrow model: ${ps.length ? '' : 'matches, fully settled.'}</p>${ps.length ? `<ul class="plist">${ps.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <div class="row"><a class="btn ghost sm" href="#escrow">Open the escrow console</a></div>
+      <h3 class="sub">Tamper with the observed chain</h3><p class="note">Change what the chain reports and watch the replay catch it.</p>
+      <div class="fields">${fl('Vault reads', inp('p6.tamper.vault', { type: 'number', t: 'str', ph: 'as recorded' }))}${fl('Status reads', sel('p6.tamper.status', [['', 'as recorded'], ['open', 'open'], ['succeeded', 'succeeded'], ['failed', 'failed'], ['cancelled', 'cancelled']]))}${fl('Mint authority', sel('p6.tamper.authority', [['', 'as recorded'], ['held', 'held'], ['revoked', 'revoked']]))}</div>`
+    : '<p>No raise in the escrow console yet. <a href="#escrow">Set one up.</a></p>';
+  return sec('Escrow record (simulated)', 'Taken from the escrow console: every call that succeeded, with any crank expanded into its claim and refund calls.', chainBox)
+    + sec('Off-chain records', `Register in shares, committed and refunded in stablecoin units, per investor. ${ch ? (rp.length ? 'Differences: ' + esc(rp.join('; ')) + '.' : 'Every figure matches the chain.') : ''}`,
+      table('p6.books.rows', [{ k: 'who', label: 'Investor' }, { k: 'register', label: 'Register, shares', type: 'number', cls: 'n' }, { k: 'committed', label: 'Committed', type: 'number', cls: 'n' }, { k: 'refunded', label: 'Refunded', type: 'number', cls: 'n' }], { add: 'bookrow', addLabel: 'Add investor' })
+      + `<div class="row">${fl('Reconciliation signed off by', inp('p6.books.signer'))}${ch ? '<button class="btn ghost sm" data-a="copyBooks">Copy figures from the escrow record</button>' : ''}</div>`)
+    + sec('Incidents', 'Nothing worse than Sev-2 is allowed.', table('p6.incidents', [{ k: 'ref', label: 'Ref', cls: 'n' }, { k: 'severity', label: 'Severity', type: 'select', t: 'int', opts: P.SEVS.map((s, i) => [i, s]) }, { k: 'summary', label: 'Summary', cls: 'wide' }], { add: 'incident', addLabel: 'Log incident', problems: P.incidentProblems }))
+    + sec('Post-pilot reports', 'The comprehension survey and the blameless review, each by hash.', `<div class="two">${['survey', 'review'].map(k => `<div><h3 class="sub">${k === 'survey' ? 'Comprehension survey' : 'Blameless review'}</h3>${record('p6.' + k, 'report', 'Record it', 'Not done yet.', fl('Completed on', inp(`p6.${k}.on`, { type: 'date' })) + fl('SHA-256', inp(`p6.${k}.sha`, { cls: 'mono', mono: true }), 'span2'), p[k] ? P.reportProblems(p[k]) : [])}</div>`).join('')}</div>`)
+    + sec('Investor messages', 'People read every message. Jev only sets the order, by the higher of its complaint and vulnerability scores.',
+      `<div class="scroll tbl"><table class="stack"><thead><tr><th class="n">Read</th><th>Message</th><th class="n">Complaint</th><th class="n">Vulnerability</th><th>Priority</th></tr></thead><tbody>${q.map(({ m, i }, k) => `<tr><td class="n" data-l="Read">${k + 1}</td><td data-l="Message">${esc(m.text)}</td><td class="n" data-l="Complaint">${inp(`p6.messages.${i}.complaint`, { type: 'number', t: 'num', step: 0.01, min: 0, max: 1, aria: 'Complaint probability' })}</td><td class="n" data-l="Vulnerability">${inp(`p6.messages.${i}.vulnerability`, { type: 'number', t: 'num', step: 0.01, min: 0, max: 1, aria: 'Vulnerability probability' })}</td><td data-l="Priority"><div class="track sm"><i class="val" style="width:${P.readingPriority(m) * 100}%"></i></div></td></tr>`).join('')}</tbody></table></div>`);
+};
+
+// ui tools: escrow console (operator, investor, public page), label, Jev.
+const callText = c => { const a = Object.entries(c).filter(([k]) => k !== 'kind' && k !== 'attestation' && k !== 'now').map(([k, v]) => `${k}=${v}`); return `${c.kind === 'flag' ? 'flag_material_change' : c.kind === 'crank' ? 'run_crank' : c.kind}(${a.join(', ')})`; };
+const draftOf = e => e.draft || (e.draft = { config: { ...e.config }, ext: Object.fromEntries(E.EXTENSIONS.map(x => [x, e.mint.extensions.includes(x)])), supply: e.mint.supply, authority: e.mint.mint_authority ?? '', delegate: e.mint.permanent_delegate, signer: e.signer, initNow: e.initNow, wallets: Object.entries(e.wallets).map(([who, amount]) => ({ who, amount })) });
+const withdrawRight = (st, seq, now) => st.status !== 'open' ? '–' : now < st.config.deadline ? 'until the deadline' : now >= st.finalize_after ? 'none' : st.config.closing_window_withdrawals === 'EVERYONE' ? 'closing window' : E.isCovered(st, seq) ? 'covered by the flag' : 'none';
+
+const INV_OK = ['The vault matches the commitments', "Each investor's running total matches their commitments", 'No investor is over the per-investor cap', 'Commitments stay within the hard cap', 'Every commitment buys whole shares', 'Sequence numbers are consistent', 'Share supply equals share balances', 'Share supply equals claimed allocations', 'Mint authority is revoked exactly when every claim is done', 'Finalize cannot open before a full closing window', 'No balance is negative', 'Stablecoins are conserved'];
+const viewEscrow = c => {
+  const e = S.esc, s = c.sim, d = draftOf(e);
+  const setup = `<details class="setup"${s.st ? '' : ' open'}><summary>Raise terms and set-up (init_raise)</summary><div class="fields four">
+    ${['operator', 'issuer', 'registrar', 'program_address', 'stablecoin', 'credential'].map(k => fl(k.replace('_', ' '), inp(`esc.draft.config.${k}`, { cls: 'mono', mono: true }))).join('')}
+    ${['target', 'hard_cap', 'per_investor_cap', 'share_price', 'deadline', 'closing_window'].map(k => fl(k.replace(/_/g, ' '), inp(`esc.draft.config.${k}`, { type: 'number' }))).join('')}
+    ${fl('Closing-window withdrawals', sel('esc.draft.config.closing_window_withdrawals', Object.entries(E.WINDOW_RULES)), 'span2')}
+    ${fl('Mint supply', inp('esc.draft.supply', { type: 'number' }))}${fl('Mint authority', inp('esc.draft.authority', { cls: 'mono', mono: true }))}${fl('Permanent delegate', inp('esc.draft.delegate', { cls: 'mono', mono: true }))}${fl('Signed by', inp('esc.draft.signer', { cls: 'mono', mono: true }))}${fl('Set up at t', inp('esc.draft.initNow', { type: 'number' }))}
+    <div class="span2 exts"><span>Mint extensions</span>${E.EXTENSIONS.map(x => `<label>${chk(`esc.draft.ext.${x}`, { aria: x })}${x}</label>`).join('')}</div></div>
+    <h3 class="sub">Starting stablecoin balances</h3>${table('esc.draft.wallets', [{ k: 'who', label: 'Holder', mono: true }, { k: 'amount', label: 'Units', type: 'number', cls: 'n' }], { add: 'wallet', addLabel: 'Add holder' })}
+    <div class="row"><button class="btn" data-a="setup">Set up raise</button><span class="note">Setting up starts a fresh history. Scenarios use the test fixture's terms.</span></div>${msgBox('setup')}</details>`;
+  if (!s.st) return `<section class="band top"><div class="wrap"><h1>Escrow console</h1><p class="lede">No raise is set up. Fill in the terms and run init_raise; the code refuses terms that break its rules.</p>${s.init && !s.init.ok ? errs(s.init.reasons) : ''}${setup}</div></section>`;
+  const st = s.st, cfg = st.config, cs = Object.entries(st.commitments).map(([k, v]) => ({ seq: +k, ...v })), raised = E.amountRaised(cs), investors = new Set(cs.filter(x => x.settlement !== 'refunded').map(x => x.investor)).size;
+  const now = e.now, span = Math.max(st.finalize_after, now, cfg.deadline) * 1.25 || 1, pos = t => Math.min(t / span, 1) * 100, people = Object.keys(e.wallets).filter(k => k !== cfg.issuer);
+  const words = { open: now < cfg.deadline ? 'Open for commitments' : now < st.finalize_after ? 'In the closing window' : 'Waiting for finalize', succeeded: 'Target met', failed: 'Target missed', cancelled: 'Cancelled' };
+  const issuer = S.label.terms.issuer || cfg.issuer, total0 = RR.sum(Object.values(e.wallets)), total = RR.sum(Object.values(st.wallets)) + st.vault;
+  const pub = `<div class="pub"><div class="pub-a"><p class="pk">Public page · ${esc(issuer)}</p><p class="amt">${raised.toLocaleString('en-GB')}</p><p class="pu">units raised of a ${cfg.target.toLocaleString('en-GB')} target, from ${plural(investors, 'investor')}</p></div>
+    <div class="pub-b"><p class="pfacts">Status ${st.status} · share price ${cfg.share_price} · per-investor cap ${cfg.per_investor_cap} · hard cap ${cfg.hard_cap}</p><div class="vessel" aria-label="Amount raised against target and hard cap"><i class="fill" style="width:${Math.min(raised / cfg.hard_cap, 1) * 100}%"></i><i class="tgt" style="left:${cfg.target / cfg.hard_cap * 100}%"><span>target ${cfg.target}</span></i></div><div class="vscale"><span>0</span><span>hard cap ${cfg.hard_cap}</span></div>
+    <div class="tline" aria-label="Clock against deadline and closing window"><i class="win" style="left:${pos(cfg.deadline)}%;width:${pos(st.finalize_after) - pos(cfg.deadline)}%"></i><i class="tick dl" style="left:${pos(cfg.deadline)}%"><span>deadline ${cfg.deadline}</span></i><i class="tick fa" style="left:${pos(st.finalize_after)}%"><span>finalize ${st.finalize_after}</span></i><i class="now" style="left:${pos(now)}%"><span>t ${now}</span></i></div></div></div>`;
+  const att = e.atts[e.form.actAs] || { credential: '', subject: '', expires_at: 0 };
+  const controls = `<div class="roles">
+    <div class="role"><h2>Investor</h2>${fl('Acting as', sel('esc.form.actAs', people.map(p => [p, p])))}${fl(`Amount, units (share price ${cfg.share_price})`, inp('esc.form.amount', { type: 'number', min: 0 }))}<button class="btn red" data-a="commit">Commit</button>
+      <p class="note">Wallet ${st.wallets[e.form.actAs] ?? 0} units · committed ${st.investor_totals[e.form.actAs] ?? 0} of ${cfg.per_investor_cap} cap</p>
+      <h3 class="sub">Eligibility attestation, held by the partner</h3><div class="fields">${e.atts[e.form.actAs] ? fl('Credential', inp(`esc.atts.${e.form.actAs}.credential`, { cls: 'mono', mono: true }), 'span2') + fl('Subject', inp(`esc.atts.${e.form.actAs}.subject`, { cls: 'mono', mono: true })) + fl('Expires at t', inp(`esc.atts.${e.form.actAs}.expires_at`, { type: 'number' })) : `<button class="btn ghost sm" data-a="attest">Issue an attestation</button>`}</div>
+      ${E.attestationHolds(att, cfg.credential, e.form.actAs, now) ? `<p class="okline">${mark(true)} valid at t ${now}</p>` : `<p class="err">No valid attestation at t ${now}.</p>`}</div>
+    <div class="role"><h2>Operator</h2>${fl('Signing as', sel('esc.form.opSigner', [cfg.operator, ...people].map(p => [p, p])))}<div class="btns"><button class="btn" data-a="flag">Flag material change</button><button class="btn ghost" data-a="cancel">Cancel raise</button></div>
+      <h3 class="sub">Anyone can send</h3><div class="btns"><button class="btn" data-a="finalize">Finalize</button><button class="btn ghost" data-a="crank">Run crank${E.crankTargets(st).length ? ` (${E.crankTargets(st).length})` : ''}</button><button class="btn ghost" data-a="proceeds">Claim proceeds</button></div>
+      <p class="note">${esc(E.WINDOW_RULES[cfg.closing_window_withdrawals])[0].toUpperCase() + esc(E.WINDOW_RULES[cfg.closing_window_withdrawals]).slice(1)}.</p></div>
+    <div class="role clock"><h2>Clock</h2><p class="amt sm">t ${now}</p><div class="btns">${[1, 10, 100].map(k => `<button class="btn ghost sm" data-a="tick" data-d="${k}">+${k}</button>`).join('')}<button class="btn ghost sm" data-a="toDeadline">To deadline</button><button class="btn ghost sm" data-a="toFinal">To finalize</button></div>
+      <div class="row">${fl('Set t', inp('esc.form.jump', { type: 'number', min: 0 }))}<button class="btn ghost sm" data-a="jump">Go</button></div><p class="note">Time only moves forward on chain; going back here is for trying things.</p></div></div>${msgBox('esc')}`;
+  const ledger = `<div class="scroll tbl"><table class="stack"><thead><tr><th class="n">Seq</th><th>Investor</th><th class="n">Units</th><th class="n">Shares</th><th>Settlement</th><th>Withdrawal right</th><th></th></tr></thead><tbody>${cs.length ? cs.map(x => `<tr><td class="n" data-l="Seq">${x.seq}</td><td data-l="Investor"><code>${esc(x.investor)}</code></td><td class="n" data-l="Units">${x.amount}</td><td class="n" data-l="Shares">${x.amount / cfg.share_price}</td><td data-l="Settlement"><span class="tag t-${x.settlement}">${x.settlement}</span></td><td data-l="Right">${withdrawRight(st, x.seq, now)}</td>
+      <td class="acts" data-l="">${x.settlement === 'pending' ? `${x.investor === e.form.actAs ? `<button class="lnk" data-a="withdraw" data-seq="${x.seq}">Withdraw</button>` : ''}<button class="lnk" data-a="claim" data-seq="${x.seq}">Claim shares</button><button class="lnk" data-a="refund" data-seq="${x.seq}">Refund</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">No open commitment accounts.</td></tr>'}</tbody></table></div><p class="note">Withdrawn commitments close their account and free the cap. Flag sequence ${st.last_flag_seq || 'none'}; commitments numbered below it are covered.</p>`;
+  const parties = [...new Set([...Object.keys(st.wallets), ...Object.keys(st.shares)])];
+  const right = `<div class="scroll tbl"><table><thead><tr><th>Holder</th><th class="n">Stablecoins</th><th class="n">Shares</th></tr></thead><tbody>${parties.map(p => `<tr><td><code>${esc(p)}</code></td><td class="n">${st.wallets[p] ?? 0}</td><td class="n">${st.shares[p] ?? 0}</td></tr>`).join('')}<tr class="sum"><td>Vault</td><td class="n">${st.vault}</td><td class="n">${st.mint.supply}</td></tr></tbody></table></div>
+    <dl class="facts"><div><dt>Mint authority</dt><dd><code>${st.mint.mint_authority === null ? 'revoked' : esc(st.mint.mint_authority)}</code></dd></div><div><dt>Permanent delegate</dt><dd><code>${esc(st.mint.permanent_delegate)}</code></dd></div><div><dt>Finalize opens</dt><dd>t ${st.finalize_after}</dd></div></dl>`;
+  const inv = [...E.invariantChecks(st), [total === total0, 'stablecoins are not conserved']];
+  const log = e.log.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => `<li class="${x.ok ? 'ok' : 'no'}"><span class="lt">t ${x.call.now ?? '·'}</span><code>${esc(callText(x.call))}</code><span>${x.ok ? 'Ok' : 'Err: ' + esc(x.reasons.join('; '))}</span></li>`).join('');
+  return `<section class="band top"><div class="wrap"><h1>Escrow, ${esc(words[st.status].toLowerCase())}</h1>${pub}</div></section>
+    <section class="band"><div class="wrap">${controls}</div></section>
+    <section class="band"><div class="wrap">${sec('Commitment accounts', `${plural(cs.length, 'account')}, ${raised} units counting towards the raise.`, ledger)}
+      ${sec('Balances and mint', `Every holder's stablecoins and shares; the vault and supply total underneath.`, right)}
+      ${sec('Invariants', `Checked after every call, as in the property tests. ${inv.every(x => x[0]) ? 'All hold.' : 'One is broken.'}`, `<ul class="crit inv">${inv.map(([h, t], i) => `<li class="${h ? 'met' : 'unmet'}">${mark(h)}<span>${h ? INV_OK[i] : 'Broken: ' + esc(t)}</span></li>`).join('')}</ul>`)}
+      ${sec('Call log', 'Newest first. Simulated calls; refused ones change nothing and would not reach the chain.', `<div class="row">${fl('Scenario', sel('esc.form.scenario', Object.entries(SCENARIOS).map(([k, v]) => [k, v.name])))}<button class="btn ghost sm" data-a="scenario">Load scenario</button><button class="btn ghost sm" data-a="undo"${e.log.length ? '' : ' disabled'}>Undo last</button></div><ol class="log">${log || '<li class="empty">Nothing sent yet.</li>'}</ol>`)}
+      ${setup}</div></section>`;
+};
+
+// ---------- label
+const termsOf = t => { const cur = L.CURRENCIES[t.currency], ms = RR.ms(t.deadline, t.tz || null);
+  const problems = [...L.termsProblems(t.issuer, Number(t.target), Number(t.cap), ms), ...RR.addressProblems(t.escrow).map(x => 'escrow: ' + x), ...RR.addressProblems(t.share_mint).map(x => 'share mint: ' + x), ...(Number.isInteger(Number(t.target)) && Number.isInteger(Number(t.cap)) ? [] : ['amounts are whole base units'])];
+  return { problems, facts: problems.length ? null : L.termsFacts({ issuer: t.issuer, currency: cur, target: BigInt(t.target), cap: BigInt(t.cap), deadlineMs: ms, escrow: t.escrow, share_mint: t.share_mint }) }; };
+const viewLabel = c => {
+  const l = S.label, f = c.frozen, draft = L.template(l.draft), t = f ? f.template : draft.ok ? draft.value : null, terms = termsOf(l.terms), r = t && terms.facts ? L.render(t, terms.facts) : null;
+  const cur = L.CURRENCIES[l.terms.currency], amt = k => { try { return L.formatAmount(BigInt(l.terms[k] || 0), cur); } catch (x) { return '–'; } };
+  const editor = f ? `<div class="frozenbox"><p>${mark(true)} Frozen at v${esc(f.template.version)} by <b>${esc(f.signer)}</b>, ${esc(fmtAt(f.at, f.tz))}.</p><p class="hash"><span>Template hash</span><code>${f.hash}</code></p><button class="btn ghost sm" data-a="unfreeze">Unfreeze to edit</button><p class="note">Answers stay pinned to the hash they were given against. Freeze different wording and older answers stop counting.</p></div>`
+    : `${fl('Version', inp('label.draft.version'))}${table('label.draft.items', [{ k: 'key', label: 'Key', mono: true }, { k: 'tier', label: 'Tier', type: 'select', opts: [['core', 'Core'], ['supporting', 'Supporting']] }, { k: 'wording', label: 'Wording, with $placeholders', cls: 'wide' }], { add: 'item', addLabel: 'Add item', problems: i => L.itemProblems(i.key, i.wording) })}
+      ${errs(L.templateProblems(l.draft.version, l.draft.items))}<div class="row">${fl('Frozen by', inp('ui.signer'))}<button class="btn red" data-a="freeze">Freeze wording</button></div>${msgBox('freeze')}`;
+  const label = r && r.ok ? `<article class="label"><header><p>Before you invest in</p><h2>${esc(l.terms.issuer)}</h2></header><ol>${r.value.texts.map(([k, text]) => { const core = t.items.find(i => i.key === k).tier === 'core'; return `<li class="${core ? 'core' : ''}"><p>${esc(text)}</p></li>`; }).join('')}</ol>
+      <footer><p>Label v${esc(t.version)} · template <code>${r.value.templateHash.slice(0, 16)}</code></p>${f ? `<p class="hash"><span>Label hash, written into the share token's metadata</span><code>${r.value.hash}</code></p><button class="btn ghost sm" data-a="copyHash" data-h="${r.value.hash}">Copy label hash</button>${msgBox('copy')}` : '<p class="draft">Draft. A label hash exists only once the wording is frozen.</p>'}</footer></article>`
+    : `<article class="label empty"><p>The label cannot be rendered yet.</p>${errs([...(t ? [] : ['the template is not valid']), ...terms.problems, ...(r && !r.ok ? r.reasons : [])])}</article>`;
+  return `<section class="band top"><div class="wrap lab"><div class="lab-l"><h1>Investment label</h1><p class="lede">Plain words, filled from this raise's on-chain facts. Core items are what comprehension interviews test; the frozen template's hash pins which wording an answer was given against.</p>
+    ${sec('Wording', '', editor, 'tight')}
+    ${sec('Raise terms', 'Amounts are whole base units of the currency.', `<div class="fields">${fl('Issuer', inp('label.terms.issuer'), 'span2')}${fl('Currency', sel('label.terms.currency', Object.keys(L.CURRENCIES).map(k => [k, `${k}, ${L.CURRENCIES[k].decimals} decimals`])))}<span></span>
+      ${fl(`Target · ${amt('target')}`, inp('label.terms.target', { t: 'str', cls: 'mono', mono: true }))}${fl(`Per-investor cap · ${amt('cap')}`, inp('label.terms.cap', { t: 'str', cls: 'mono', mono: true }))}${fl('Deadline', inp('label.terms.deadline', { type: 'datetime-local' }))}${fl('Time zone', sel('label.terms.tz', TZS))}
+      ${fl('Escrow address', inp('label.terms.escrow', { cls: 'mono', mono: true }), 'span2')}${fl('Share mint address', inp('label.terms.share_mint', { cls: 'mono', mono: true }), 'span2')}</div>${errs(terms.problems)}`, 'tight')}</div>
+    <div class="lab-r">${label}${terms.facts ? `<dl class="facts col">${Object.entries(terms.facts).map(([k, v]) => `<div><dt>$${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}</div></div></section>`;
+};
+
+// ---------- Jev
+const genParams = g => ({ n: Math.max(0, g.n | 0), disagree: (+g.disagree || 0) / 100, accuracy: (+g.accuracy || 0) / 100, confRight: +g.confRight, confWrong: +g.confWrong, seed: g.seed | 0 });
+const kbar = k => `<div class="kb"><div class="track sm"><i class="val ${k >= J.KAPPA_BAR ? '' : 'short'}" style="width:${Number.isNaN(k) ? 0 : Math.max(0, Math.min(k, 1)) * 100}%"></i><i class="bar70" style="left:80%"></i></div><b>${Number.isNaN(k) ? 'nan' : RR.fixed(k, 2)}</b></div>`;
+const viewJev = c => {
+  const g = S.jev.gen, task = J.task(g.task), params = genParams(g), gold = J.generateGold(task, params), v = J.validateTask(task, gold, { signer: S.ui.signer }).value, signed = S.jev.validations[task.name];
+  const inForce = signed && E.eq(signed.params, params), auto = v.questions.filter(q => q.verdict.automated).length;
+  const rows = v.questions.map(q => `<tr><td data-l="Question">${q.question.option === null ? 'yes / no' : esc(J.labelName(task, q.question.option))}</td><td data-l="Coders κ">${kbar(q.coderKappa)}</td><td data-l="Jev κ">${kbar(q.jevKappa)}</td><td class="n" data-l="Precision at 0.90">${Number.isNaN(q.p90) ? '–' : RR.pct0(q.p90)}</td><td class="n" data-l="At 0.95">${Number.isNaN(q.p95) ? '–' : RR.pct0(q.p95)}</td>
+    <td data-l="Verdict">${q.verdict.automated ? `<b class="auto">Auto from ${RR.fixed(q.verdict.acceptFrom, 2)}</b>` : `<b class="hand">By hand</b><span class="why">${esc(q.verdict.reasons.join('; '))}</span>`}</td></tr>`).join('');
+  const rt = S.jev.route, rtask = J.task(rt.task), out = J.output({ item: rt.item, task: rtask, probs: J.spread(rtask, rt.label, +rt.p), model: rt.model }), val = c.jev[rtask.name];
+  const routed = out.ok ? J.route(out.value, val) : null, verdict = val ? J.verdictFor(val, J.questionFor(rtask, rt.label)) : null, cut = verdict && verdict.automated ? verdict.acceptFrom : null;
+  const reg = J.TASKS.map(t => { const vv = c.jev[t.name]; return `<tr><td data-l="Task"><code>${esc(t.name)}</code></td><td data-l="Kind">${t.kind}</td><td data-l="Options">${esc(t.options.map(o => J.labelName(t, o)).join(', '))}</td><td data-l="Automation">${esc(J.AUTOMATION[t.automation])}</td><td class="n" data-l="Phase">${t.phase}</td><td data-l="Validation">${vv ? `${vv.questions.filter(q => q.verdict.automated).length} of ${vv.questions.length} questions automated · ${esc(vv.record.signer)} <button class="lnk" data-a="unvalidate" data-t="${esc(t.name)}">Withdraw</button>` : '<span class="na">not validated</span>'}</td></tr>`; }).join('');
+  return `<section class="band top"><div class="wrap"><h1>Jev, pinned to ${J.VERSION}</h1><p class="lede">Jev classifies; people decide whether to trust it, question by question. A question is auto-accepted only when a gold set of ${J.GOLD_SET_SIZE} shows the two coders agree at κ ≥ ${J.KAPPA_BAR}, Jev agrees with gold at κ ≥ ${J.KAPPA_BAR}, and at least ${RR.pct0(J.MIN_PRECISION)} of what it would auto-accept is right at ${J.ACCEPT_FROM}, or failing that at ${J.RAISED_ACCEPT_FROM}.</p>
+    <div class="jv"><div class="jv-c"><h2>Gold set</h2><div class="fields">${fl('Task', sel('jev.gen.task', J.TASKS.map(t => [t.name, t.name])), 'span2')}${fl('Items', inp('jev.gen.n', { type: 'number', min: 0 }))}${fl('Coder disagreement, %', inp('jev.gen.disagree', { type: 'number', t: 'num', min: 0, max: 100 }))}${fl('Jev right, %', inp('jev.gen.accuracy', { type: 'number', t: 'num', min: 0, max: 100 }))}${fl('Confidence when right', inp('jev.gen.confRight', { type: 'number', t: 'num', step: 0.01, min: 0, max: 1 }))}${fl('Confidence when wrong', inp('jev.gen.confWrong', { type: 'number', t: 'num', step: 0.01, min: 0, max: 1 }))}${fl('Seed', inp('jev.gen.seed', { type: 'number' }))}</div>
+      <p class="note">Simulated gold set: two coders, an adjudicated gold label and Jev's answer per item, reproducible from the seed.</p></div>
+    <div class="jv-r"><h2>${auto} of ${v.questions.length} question${v.questions.length > 1 ? 's' : ''} would be auto-accepted</h2><div class="scroll tbl"><table class="stack"><thead><tr><th>Question</th><th>Coders κ</th><th>Jev κ</th><th class="n">Precision at 0.90</th><th class="n">At 0.95</th><th>Verdict</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="row">${fl('Signed off by', inp('ui.signer'))}<button class="btn ${inForce ? 'ghost' : 'red'}" data-a="validate"${inForce ? ' disabled' : ''}>${inForce ? 'Signed off and in force' : signed ? 'Replace the signed-off validation' : 'Sign off this validation'}</button></div>${task.automation === 'NEVER' ? '<p class="note">People read every item on this task; even a perfect gold set only sets the reading order.</p>' : ''}${msgBox('validate')}</div></div></div></section>
+  <section class="band"><div class="wrap">${sec('Route one answer', 'Build a Jev output and see whether it is decided or goes to a person.', `<div class="router"><div class="fields">${fl('Task', sel('jev.route.task', J.TASKS.map(t => [t.name, t.name])), 'span2')}${fl('Item', inp('jev.route.item'), 'span2')}${fl('Model', inp('jev.route.model', { cls: 'mono', mono: true }))}${fl('Winning answer', sel('jev.route.label', rtask.options.map(o => [String(o), J.labelName(rtask, o)]), { t: 'label' }))}${fl('Its probability', inp('jev.route.p', { type: 'number', t: 'num', step: 0.01, min: 0, max: 1 }))}</div>
+      <div class="rres ${routed && routed.decided ? 'yes' : 'no'}"><p class="note">${val ? `Routed with the validation signed off by ${esc(val.record.signer)}, not the gold set being tried above.` : 'This task has no signed-off validation, so nothing is decided automatically.'}</p>${!out.ok ? `<span class="big">Rejected</span>${errs(out.reasons)}` : `<span class="big">${routed.decided ? 'Decided: ' + esc(J.labelName(rtask, rt.label)) : 'A person reads it'}</span>${routed.decided ? '' : `<ul class="plist">${routed.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`}`}
+      <div class="scale"><i class="zone" style="left:${(cut ?? 1) * 100}%;width:${(1 - (cut ?? 1)) * 100}%"></i><i class="p" style="left:${Math.max(0, Math.min(+rt.p, 1)) * 100}%"></i></div><div class="vscale"><span>0</span><span>${cut ? `auto from ${RR.fixed(cut, 2)}` : 'no auto-accept for this answer'}</span><span>1</span></div></div></div>`)}
+    ${sec('Tasks in the code', 'Every Jev task the pipeline defines, and where its validation stands.', `<div class="scroll tbl"><table class="stack"><thead><tr><th>Task</th><th>Kind</th><th>Options</th><th>Automation</th><th class="n">Phase</th><th>Validation</th></tr></thead><tbody>${reg}</tbody></table></div>`)}</div></section>`;
+};
+
+// ui main: routing, rendering with focus kept, events, actions, passing samples.
+const app = document.getElementById('app'), navEl = document.getElementById('nav');
+let CTX = null, ro = null;
+const SHORT = ['Frame', 'Discover', 'Legal', 'Prototype', 'Partner', 'Harden', 'Pilot'];
+const setPath = (path, v) => { const ks = path.split('.'), last = ks.pop(); const o = ks.reduce((a, k) => a[k], S); o[last] = v; };
+const stampIn = tz => { const m = /^([+-])(\d\d):(\d\d)$/.exec(tz || '+00:00'), off = m ? (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]) : 0; return new Date(Date.now() + off * 60000).toISOString().slice(0, 16); };
+const say = (key, ok, lines) => { S.ui.msg[key] = { ok, lines }; };
+
+const renderNav = h => {
+  navEl.innerHTML = `<a href="#pipeline" class="${h === 'pipeline' ? 'on' : ''}">Pipeline</a>${P.PHASES.map(p => `<a href="#phase-${p.number}" class="${h === 'phase-' + p.number ? 'on' : ''}"><i class="sq s-${status(p.number)}"></i>${p.number} ${SHORT[p.number]}</a>`).join('')}<span class="gap"></span>${['escrow', 'label', 'jev'].map(k => `<a href="#${k}" class="${h === k ? 'on' : ''}">${k === 'jev' ? 'Jev' : k[0].toUpperCase() + k.slice(1)}</a>`).join('')}`;
+  const n = P.PHASES.filter(p => S.gates[p.number]).length;
+  document.getElementById('tally').textContent = `${n} of 7 gates cleared`;
+};
+const drawCharts = () => {
+  if (ro) ro.disconnect();
+  const tt = document.getElementById('tt'); if (!tt) return;
+  ro = new ResizeObserver(() => drawTT(tt)); ro.observe(tt);
+};
+const render = () => {
+  const h = location.hash.slice(1) || 'pipeline', m = /^phase-([0-6])$/.exec(h);
+  CTX = context();
+  const a = document.activeElement, id = a && a.id && app.contains(a) ? a.id : null; let s0 = null, s1 = null;
+  try { s0 = a.selectionStart; s1 = a.selectionEnd; } catch (x) { /* not a text field */ }
+  app.innerHTML = m ? viewPhase(+m[1], CTX) : h === 'escrow' ? viewEscrow(CTX) : h === 'label' ? viewLabel(CTX) : h === 'jev' ? viewJev(CTX) : viewPipeline(CTX);
+  if (id) { const el = document.getElementById(id); if (el) { el.focus({ preventScroll: true }); try { if (s0 != null) el.setSelectionRange(s0, s1); } catch (x) { /* number and date inputs */ } } }
+  renderNav(m || ['escrow', 'label', 'jev'].includes(h) ? h : 'pipeline');
+  drawCharts();
+};
+
+const coerce = (el, t) => {
+  if (t === 'bool') return el.checked;
+  const v = el.value;
+  if (t === 'int') { const n = parseInt(v, 10); return Number.isNaN(n) ? '' : n; }
+  if (t === 'num') { const n = parseFloat(v); return Number.isNaN(n) ? '' : n; }
+  if (t === 'label') { const task = J.task(S.jev.route.task); return task.kind === 'yes/no' ? v === 'true' : task.name === 'evidence-ladder' ? Number(v) : v; }
+  return v;
+};
+const setVal = el => {
+  const path = el.dataset.k; setPath(path, coerce(el, el.dataset.t));
+  if (path === 'jev.route.task') S.jev.route.label = J.task(S.jev.route.task).options[0];
+  save(); render();
+};
+app.addEventListener('input', ev => { const el = ev.target; if (el.dataset.k && el.type !== 'checkbox' && el.tagName !== 'SELECT') setVal(el); });
+app.addEventListener('change', ev => { const el = ev.target; if (el.dataset.k && (el.type === 'checkbox' || el.tagName === 'SELECT')) setVal(el); });
+app.addEventListener('submit', ev => ev.preventDefault());
+app.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const fn = A[b.dataset.a]; if (!fn) return;
+  ev.preventDefault(); fn(b); save(); render();
+});
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+
+const firstCore = () => { const t = CTX && CTX.frozen ? CTX.frozen.template : S.label.draft; const i = t.items.find(x => x.tier === 'core') || t.items[0]; return i ? i.key : ''; };
+const NEW = {
+  hyp: () => ({ statement: '', measure: '', killIf: 'below', threshold: 1, week: 8 }),
+  booking: () => ({ contact: '', group: 'OPERATOR', date: todayLocal() }),
+  contact: () => ({ name: '', group: 'OPERATOR', frn: '', checkedBy: '' }),
+  interview: () => ({ id: 'i' + (Math.max(0, ...S.p1.interviews.map(i => parseInt(i.id.slice(1), 10) || 0)) + 1), contact: '', segs: 2 }),
+  ranking: () => ({ contact: '', rank: 1 }),
+  ladder: () => ({ contact: '', rung: 1, by: 'human', signer: S.ui.signer }),
+  blocker: () => ({ text: '' }),
+  memo: () => ({ counsel: '', issuedOn: todayLocal(), sha: '', view: 'NOT_ANSWERED' }),
+  settlement: () => ({ rail: 'STABLECOIN', signer: S.ui.signer }),
+  earlier: () => ({ firstMade: todayLocal(), closed: todayLocal(), pounds: 0 }),
+  walkthrough: () => ({ officer: '', frn: '', heldOn: todayLocal(), recordedBy: S.ui.signer }),
+  answer: () => ({ round: 3, participant: '', item: firstCore(), hash: CTX && CTX.frozen ? CTX.frozen.hash : '', score: '' }),
+  loi: () => ({ frn: '', signatory: '', signedOn: todayLocal(), sha: '' }),
+  partner: () => ({ frn: '', owner: '' }),
+  issuer: () => ({ name: '', number: '', dd: null }),
+  dd: () => ({ frn: S.p4.partner ? S.p4.partner.frn : '', outcome: 'passed', completedOn: todayLocal(), signedBy: '', sha: '' }),
+  finding: () => ({ ref: `F-${String(S.p5.findings.length + 1).padStart(2, '0')}`, title: '', severity: 'medium', decidedBy: S.ui.signer, resolution: 'open', fixRev: '', reason: '', signer: '' }),
+  campaign: () => ({ rev: S.p5.release, start: todayLocal() + 'T09:00', end: todayLocal() + 'T21:00', tz: '+00:00', failures: 0 }),
+  ceremony: () => ({ heldOn: todayLocal(), sha: '', signers: '', threshold: 2, witness: '' }),
+  approval: () => ({ frn: '', runbooks: [], approvedBy: '', approvedOn: todayLocal() }),
+  runbook: () => ({ name: '', sha: '' }),
+  incident: () => ({ ref: `INC-${S.p6.incidents.length + 1}`, severity: 3, summary: '' }),
+  bookrow: () => ({ who: '', register: 0, committed: 0, refunded: 0 }),
+  report: () => ({ on: todayLocal(), sha: '' }),
+  item: () => ({ key: '', tier: 'supporting', wording: '' }),
+  wallet: () => ({ who: '', amount: 0 }),
+};
+
+const reopen = n => { S.gates[n] = null; delete S.ui.msg[n]; P.PHASES.filter(p => p.after.includes(n) && S.gates[p.number]).forEach(p => reopen(p.number)); };
+const clearGate = n => {
+  const ph = P.PHASES[n], tz = S.ui.tz || null, sp = RR.signOffProblems(S.ui.signer, tz);
+  let lines;
+  if (sp.length) lines = sp;
+  else if (status(n) === 'locked') lines = [`phase ${n} cannot be built until gate${ph.after.length > 1 ? 's' : ''} ${listText(ph.after.filter(a => !S.gates[a]))} ${ph.after.filter(a => !S.gates[a]).length > 1 ? 'are' : 'is'} cleared`];
+  else { const r = report(n, context()); lines = r.blocked || P.unmetReasons(r.criteria); }
+  if (lines.length) { say(n, false, lines); return false; }
+  S.gates[n] = { signer: S.ui.signer.trim(), at: stampIn(tz), tz, criteria: report(n, context()).criteria }; say(n, true, [`Gate ${n} cleared by ${S.ui.signer.trim()}.`]); return true;
+};
+const codeAll = () => { const qs = p1Codebook(S.p1), set = new Set(S.p1.codes); S.p1.interviews.forEach(iv => segsOf(iv).forEach(s => qs.forEach(q => set.add(s + '|' + q)))); S.p1.codes = [...set]; };
+const FILL = {
+  0: () => { S.p0 = sample().p0; },
+  1: () => { const s = sample(); S.p1 = s.p1; codeAll(); S.p1.ladder.forEach(l => { if (l.rung >= P.HUMAN_FROM) { l.by = 'human'; l.signer = TEAM.analyst; } }); },
+  2: () => { S.p2 = sample().p2; S.p2.settlement = { rail: 'FIAT_CLIENT_MONEY', signer: TEAM.founder }; },
+  3: () => { const s = sample(); S.p3 = s.p3; S.p3.walkthrough = { officer: TEAM.officer, frn: '100001', heldOn: '2027-02-10', recordedBy: TEAM.founder };
+    if (!S.label.frozen || L.templateHash(S.label.frozen.template) !== V3_HASH) { S.label.draft = deep(TEMPLATE_V3); S.label.frozen = s.label.frozen; } },
+  4: () => { S.p4 = sample().p4; S.p4.lois.push({ frn: '100002', signatory: 'Rhea Lund', signedOn: '2027-03-04', sha: hex(42) }); S.p4.issuer.dd = { frn: '100001', outcome: 'passed', completedOn: '2027-03-20', signedBy: TEAM.officer, sha: hex(43) }; },
+  5: () => { const p = (S.p5 = sample().p5); Object.assign(p.findings[1], { resolution: 'fixed', fixRev: p.release, signer: TEAM.eng }); p.campaigns.push({ rev: p.release, start: '2027-06-03T08:00', end: '2027-06-04T10:00', tz: '+00:00', failures: 0 });
+    p.ceremony = { heldOn: '2027-07-01', sha: hex(53), signers: `${TEAM.founder}, ${TEAM.eng}, ${TEAM.analyst}`, threshold: 2, witness: TEAM.officer };
+    p.approval = { frn: '100001', runbooks: [{ name: 'Incident response', sha: hex(54) }, { name: 'Crank operation', sha: hex(55) }], approvedBy: TEAM.officer, approvedOn: '2027-07-02' }; p.steps = p.steps.map(() => true); },
+  6: () => { const s = sample(); S.p6 = s.p6; S.esc = freshEscrow(); loadScenario(S.esc, 'success');
+    S.p6.books = { rows: [{ who: 'A', register: 30, committed: 300, refunded: 0 }, { who: 'B', register: 20, committed: 200, refunded: 0 }], signer: TEAM.founder };
+    S.p6.survey = { on: '2027-11-01', sha: hex(63) }; S.p6.review = { on: '2027-11-08', sha: hex(64) }; },
+};
+const escCall = (b, kind, extra = {}) => {
+  const e = S.esc, s = sim(); if (!s.st) return;
+  const call = kind === 'commit' ? { kind, investor: e.form.actAs, amount: parseInt(e.form.amount, 10), attestation: { ...(e.atts[e.form.actAs] || { credential: '', subject: '', expires_at: 0 }) }, now: e.now }
+    : kind === 'withdraw' ? { kind, signer: e.form.actAs, seq: +b.dataset.seq, now: e.now } : kind === 'flag' ? { kind, signer: e.form.opSigner, now: e.now } : kind === 'cancel' ? { kind, signer: e.form.opSigner }
+    : kind === 'finalize' ? { kind, now: e.now } : ['claim_shares', 'refund'].includes(kind) ? { kind, seq: +b.dataset.seq } : { kind, ...extra };
+  if (call.attestation) call.attestation.expires_at = Number(call.attestation.expires_at);
+  if (Number.isNaN(call.amount)) call.amount = 0;
+  const r = E.applyCall(s.st, call);
+  e.log.push({ call, ok: r.ok, reasons: r.ok ? [] : r.reasons });
+  say('esc', r.ok, [r.ok ? `${callText(call)} succeeded at t ${e.now}.` : `${callText(call)} refused: ${r.reasons.join('; ')}`]);
+};
+const A = {
+  add: b => { get(b.dataset.p).push(NEW[b.dataset.new]()); },
+  del: b => { get(b.dataset.p).splice(+b.dataset.i, 1); },
+  rec: b => setPath(b.dataset.p, NEW[b.dataset.new]()),
+  unrec: b => setPath(b.dataset.p, null),
+  clear: b => clearGate(+b.dataset.n),
+  reopen: b => reopen(+b.dataset.n),
+  fill: b => { FILL[+b.dataset.n](); say(+b.dataset.n, true, ['Passing sample evidence filled in. Sign and clear the gate.']); },
+  agree: () => { const lp = P.ledgerProblems(S.p0.hyps), rp = S.p0.hyps.flatMap(P.hypProblems), sp = RR.signOffProblems(S.ui.signer, S.ui.tz || null), all = [...rp, ...lp, ...sp];
+    if (all.length) return say('agree', false, all); S.p0.agreed = { hyps: deep(S.p0.hyps), signer: S.ui.signer.trim(), at: stampIn(S.ui.tz), tz: S.ui.tz }; delete S.ui.msg.agree; },
+  unagree: () => { S.p0.agreed = null; },
+  code: b => { const c = b.dataset.c, i = S.p1.codes.indexOf(c); if (i < 0) S.p1.codes.push(c); else S.p1.codes.splice(i, 1); },
+  codeRow: b => { const iv = S.p1.interviews[+b.dataset.i], set = new Set(S.p1.codes); segsOf(iv).forEach(s => p1Codebook(S.p1).forEach(q => set.add(s + '|' + q))); S.p1.codes = [...set]; },
+  codeAll,
+  walk: () => { for (const p of P.PHASES) { if (S.gates[p.number]) continue; FILL[p.number](); if (!clearGate(p.number)) return say('walk', false, [`stopped at gate ${p.number}`, ...S.ui.msg[p.number].lines]); }
+    say('walk', true, ['All seven gates cleared, each signed by ' + S.ui.signer.trim() + '.']); },
+  reset: () => { const keep = S.ui.signer; S = sample(); S.ui.signer = keep; },
+  copyBooks: () => { const sn = CTX.chain.snapshot, cs = Object.values(sn.commitments), reg = E.nonzero(sn.shares), com = E.perInvestor(cs), ref = E.perInvestor(cs.filter(x => x.settlement === 'refunded'));
+    S.p6.books.rows = [...new Set([...Object.keys(reg), ...Object.keys(com), ...Object.keys(ref)])].sort().map(who => ({ who, register: reg[who] || 0, committed: com[who] || 0, refunded: ref[who] || 0 })); },
+  commit: b => escCall(b, 'commit'), withdraw: b => escCall(b, 'withdraw'), claim: b => escCall(b, 'claim_shares'), refund: b => escCall(b, 'refund'),
+  flag: b => escCall(b, 'flag'), cancel: b => escCall(b, 'cancel'), finalize: b => escCall(b, 'finalize'), crank: b => escCall(b, 'crank'), proceeds: b => escCall(b, 'claim_proceeds'),
+  tick: b => { S.esc.now += +b.dataset.d; }, toDeadline: () => { S.esc.now = Math.max(S.esc.now, S.esc.config.deadline); },
+  toFinal: () => { const s = sim(); if (s.st) S.esc.now = Math.max(S.esc.now, s.st.finalize_after); },
+  jump: () => { const t = parseInt(S.esc.form.jump, 10); if (t >= 0) S.esc.now = t; },
+  undo: () => { S.esc.log.pop(); delete S.ui.msg.esc; },
+  attest: () => { const e = S.esc; e.atts[e.form.actAs] = { credential: e.config.credential, subject: e.form.actAs, expires_at: e.config.deadline + 1 }; },
+  scenario: () => { const k = S.esc.form.scenario, form = S.esc.form; S.esc = freshEscrow(); S.esc.form = { ...form, scenario: k }; loadScenario(S.esc, k); say('esc', true, [`Loaded: ${SCENARIOS[k].name}.`]); },
+  setup: () => { const e = S.esc, d = draftOf(e), num = x => (x === '' ? NaN : Number(x));
+    const config = { ...d.config }; ['target', 'hard_cap', 'per_investor_cap', 'share_price', 'deadline', 'closing_window'].forEach(k => { config[k] = num(config[k]); });
+    const mint = { extensions: E.EXTENSIONS.filter(x => d.ext[x]), supply: num(d.supply), mint_authority: d.authority === '' ? null : d.authority, permanent_delegate: d.delegate };
+    const wallets = Object.fromEntries(d.wallets.filter(w => !RR.isBlank(w.who)).map(w => [w.who.trim(), num(w.amount)])), now = num(d.initNow);
+    const r = E.initRaise({ signer: d.signer, config, mint, wallets, now });
+    if (!r.ok) return say('setup', false, r.reasons);
+    Object.assign(e, { config, mint, wallets, signer: d.signer, initNow: now, log: [], now, inited: true, draft: null });
+    Object.keys(wallets).filter(w => w !== config.issuer && !e.atts[w]).forEach(w => { e.atts[w] = { credential: config.credential, subject: w, expires_at: config.deadline + 1 }; });
+    if (!wallets[e.form.actAs]) e.form.actAs = Object.keys(wallets).find(w => w !== config.issuer) || '';
+    say('setup', true, ['Raise set up. The history starts empty.']); },
+  freeze: () => { const t = L.template(S.label.draft), sp = RR.signOffProblems(S.ui.signer, S.ui.tz || null);
+    if (!t.ok || sp.length) return say('freeze', false, [...(t.ok ? [] : t.reasons), ...sp]); S.label.frozen = { template: t.value, signer: S.ui.signer.trim(), at: stampIn(S.ui.tz), tz: S.ui.tz }; delete S.ui.msg.freeze; },
+  unfreeze: () => { S.label.draft = deep(S.label.frozen.template); S.label.frozen = null; },
+  copyHash: b => { const h = b.dataset.h; try { navigator.clipboard.writeText(h).then(() => { say('copy', true, ['Copied.']); render(); }, () => { say('copy', false, ['Copy was blocked here. Select the hash and copy it by hand.']); render(); }); } catch (x) { say('copy', false, ['Copy was blocked here. Select the hash and copy it by hand.']); } },
+  validate: () => { const sp = RR.signOffProblems(S.ui.signer, S.ui.tz || null); if (sp.length) return say('validate', false, sp);
+    const g = S.jev.gen; S.jev.validations[g.task] = { params: genParams(g), signer: S.ui.signer.trim(), at: stampIn(S.ui.tz), tz: S.ui.tz }; say('validate', true, [`Validation for ${g.task} signed off. Jev's answers on its automated questions now count as decisions.`]); },
+  unvalidate: b => { delete S.jev.validations[b.dataset.t]; },
+};
+try { render(); } catch (err) { console.error(err); S = sample(); save(); render(); }
+
+}
+
+</script>
+</body>
+</html>
