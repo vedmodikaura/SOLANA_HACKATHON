@@ -1,0 +1,16 @@
+[project]
+name="raise-rails"
+version="0.0.8"
+requires-python=">=3.12"
+dependencies=["solders>=0.21","scikit-learn>=1.5","python-dateutil>=2.9","jcs>=0.3"]
+[project.optional-dependencies]
+dev=["pytest>=8","mypy>=1.12","types-python-dateutil","hypothesis>=6.100"]
+[tool.mypy]
+strict=true
+python_version="3.12"
+[[tool.mypy.overrides]]
+module=["sklearn.*","jcs"]
+ignore_missing_imports=true
+[tool.pytest.ini_options]
+testpaths=["tests"]
+pythonpath=["."]

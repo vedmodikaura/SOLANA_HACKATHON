@@ -1,0 +1,2 @@
+from enum import Enum
+class StakeholderGroup(Enum):OPERATOR='crowdfunding operator, public offer platform or promotion approver';CORPORATE_FINANCE='corporate-finance boutique';FOUNDER='founder who raised under £5m';RETAIL_INVESTOR='retail investor';LAWYER='lawyer'
